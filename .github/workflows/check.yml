@@ -1,13 +1,18 @@
 name: Check
 
-# Roda em cada PR os mesmos testes que a publicação do site e a tag rodam no main,
-# para que o erro apareça antes do merge.
+# Roda em cada PR os mesmos testes que a publicação do site e a tag rodam no main, mais as
+# duas conferências do "Antes de publicar" do AGENTS.md, para que o erro apareça antes do merge.
 on:
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# Versões fixas das ferramentas de npm. O Dependabot não as acompanha: atualize aqui.
+env:
+  SKILLS_VERSION: "1.10.1"
+  CLAUDE_CODE_VERSION: "2.1.341"
 
 concurrency:
   group: check-${{ github.ref }}
@@ -16,7 +21,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out sources
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,3 +37,8 @@ jobs:
           python3 scripts/test_site.py
           python3 scripts/test_render_capa.py
           node --check docs/assets/app.js
+      - name: Check the skill and the plugin manifests
+        run: |
+          npx --yes "skills@$SKILLS_VERSION" add . --list | tee skills.txt
+          grep -q "jusmanizer" skills.txt
+          npx --yes "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" plugin validate .
