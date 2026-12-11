@@ -1,0 +1,16 @@
+# Dependabot: abre um PR por mês quando sai versão nova de uma Action usada nos workflows.
+# O detector usa só a biblioteca padrão do Python e o package.json não tem dependências,
+# então as Actions são o único ecossistema a vigiar.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns:
+          - "*"

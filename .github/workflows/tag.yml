@@ -1,0 +1,55 @@
+name: Tag the released version
+
+# Cria a tag v<versão> no main quando a versão muda. A versão vem do metadata.version do
+# SKILL.md, depois que o validador confere que ela é igual nos quatro lugares.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "SKILL.md"
+      - ".claude-plugin/plugin.json"
+      - ".cursor-plugin/plugin.json"
+      - "scripts/jusmanizer.py"
+      - ".github/workflows/tag.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    # A rodada manual pode escolher outro ramo; a tag só sai do main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out main with tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Verify the package
+        run: |
+          python3 scripts/test_jusmanizer.py
+          python3 scripts/validate-package.py
+      - name: Create the tag if it does not exist
+        run: |
+          version=$(sed -n 's/^  version: "\([0-9][0-9.]*\)"$/\1/p' SKILL.md)
+          if [ -z "$version" ]; then
+            echo "metadata.version not found in SKILL.md" >&2
+            exit 1
+          fi
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag already exists; nothing to do."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "Jusmanizer $version" "$GITHUB_SHA"
+          git push origin "refs/tags/$tag"
+          echo "Created $tag at $GITHUB_SHA."
