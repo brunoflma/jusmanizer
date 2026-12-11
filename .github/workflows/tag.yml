@@ -22,6 +22,8 @@ concurrency:
 
 jobs:
   tag:
+    # A rodada manual pode escolher outro ramo; a tag só sai do main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
