@@ -41,10 +41,14 @@ Python puro. Não há etapa de build.
 - **Versão.** Igual em quatro lugares: `metadata.version` do SKILL.md, `version` dos dois
   `plugin.json` (`.claude-plugin` e `.cursor-plugin`) e `VERSAO` do `jusmanizer.py`. O README é escrito para o advogado, sem versão nem histórico;
   mudanças de comportamento ficam registradas na mensagem de commit e na tag. Não acrescente `version` de nível superior ao frontmatter.
-- **Tag.** Não crie tag à mão. Quando a versão nova chega ao `main`, o workflow
-  `.github/workflows/tag.yml` roda os testes e o validador e cria a tag `v<versão>` no commit
-  do merge. Se a tag já existe, ele não faz nada. Para recriar, rode o workflow pela aba
-  Actions (Run workflow).
+- **Tag e release.** Não crie tag nem release à mão. Quando a versão nova chega ao `main`, o
+  workflow `.github/workflows/tag.yml` roda os testes e o validador, cria a tag `v<versão>` no
+  commit do merge e publica o release. O que já existe fica como está. Para refazer, rode o
+  workflow pela aba Actions (Run workflow).
+- **Notas do release.** Junto com a versão nova, reescreva `.github/release-notes.md` para o
+  advogado: "## O que mudou" em itens curtos e "## Instalar". A primeira linha deve ser
+  `<!-- versão: X.Y.Z -->` com a versão nova. Sem essa linha, o release sai com a lista de PRs
+  gerada pelo GitHub.
 - **Dependabot.** `.github/dependabot.yml` abre um PR por mês quando sai versão nova de uma
   Action dos workflows. As Actions ficam fixadas por SHA, com a versão em comentário.
 - **Descrição.** Os manifestos de plugin usam a primeira frase da descrição do SKILL.md.

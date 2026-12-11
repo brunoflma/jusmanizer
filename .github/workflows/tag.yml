@@ -1,7 +1,8 @@
 name: Tag the released version
 
-# Cria a tag v<versão> no main quando a versão muda. A versão vem do metadata.version do
-# SKILL.md, depois que o validador confere que ela é igual nos quatro lugares.
+# Cria a tag v<versão> e o release no main quando a versão muda. A versão vem do
+# metadata.version do SKILL.md, depois que o validador confere que ela é igual nos quatro
+# lugares. As notas do release vêm de .github/release-notes.md quando ele é desta versão.
 on:
   push:
     branches: [main]
@@ -10,6 +11,7 @@ on:
       - ".claude-plugin/plugin.json"
       - ".cursor-plugin/plugin.json"
       - "scripts/jusmanizer.py"
+      - ".github/release-notes.md"
       - ".github/workflows/tag.yml"
   workflow_dispatch:
 
@@ -36,20 +38,45 @@ jobs:
         run: |
           python3 scripts/test_jusmanizer.py
           python3 scripts/validate-package.py
-      - name: Create the tag if it does not exist
+      - name: Read the version
+        id: version
         run: |
           version=$(sed -n 's/^  version: "\([0-9][0-9.]*\)"$/\1/p' SKILL.md)
           if [ -z "$version" ]; then
             echo "metadata.version not found in SKILL.md" >&2
             exit 1
           fi
-          tag="v$version"
-          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            echo "$tag already exists; nothing to do."
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+      - name: Create the tag if it does not exist
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "$TAG already exists; keeping it."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$tag" -m "Jusmanizer $version" "$GITHUB_SHA"
-          git push origin "refs/tags/$tag"
-          echo "Created $tag at $GITHUB_SHA."
+          git tag -a "$TAG" -m "Jusmanizer $VERSION" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
+          echo "Created $TAG at $GITHUB_SHA."
+      - name: Create the release if it does not exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; nothing to do."
+            exit 0
+          fi
+          notes=.github/release-notes.md
+          if [ -f "$notes" ] && head -n 1 "$notes" | grep -qxF "<!-- versão: $VERSION -->"; then
+            gh release create "$TAG" --verify-tag --title "Jusmanizer $VERSION" --notes-file "$notes"
+          else
+            echo "$notes is not for $VERSION; using the generated notes."
+            gh release create "$TAG" --verify-tag --title "Jusmanizer $VERSION" --generate-notes
+          fi
+          echo "Created release $TAG."
