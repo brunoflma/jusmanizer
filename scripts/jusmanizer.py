@@ -40,7 +40,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-VERSAO = "1.4.1"
+VERSAO = "1.4.2"
 
 # ── RISCA (J01) ───────────────────────────────────────────────────────────────────────
 # Quatro formas do mesmo tique. Ordem das alternativas importa: a classe Unicode primeiro, o
@@ -291,7 +291,7 @@ _RX = {
     "J22": re.compile(r"[←-⇿☀-➿\U0001F300-\U0001FAFF]"),
     "J23": re.compile(
         r"\b(?:espero\s+ter\s+ajudado|segue(?:m)?\s+abaixo|ótima\s+pergunta|você\s+está\s+"
-        r"absolutamente\s+certo|me\s+avise\s+se|gostaria\s+que\s+eu|posso\s+ajudar\s+em)\b|"
+        r"absolutamente\s+certo|me\s+avise\s+se\s+(?:precisar\s+de\s+mais|quiser\s+que\s+eu)|gostaria\s+que\s+eu|posso\s+ajudar\s+em)\b|"
         r"\b(?:claro|com\s+certeza)!|"
         # Vocabulário de sistema que vaza para o documento do escritório.
         r"\b(?:placeholders?|(?-i:TODO|FIXME|TBD)|lorem\s+ipsum|nesta\s+sessão|conforme\s+solicitado)\b|"

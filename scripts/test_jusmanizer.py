@@ -211,6 +211,10 @@ check("J22 régua não é J01", "J01" not in ids("----"))
 check("J23 rastro de chat é erro", any(
     o["padrao"] == "J23" and o["severidade"] == "erro" for o in
     jm.analisar(["Segue abaixo a minuta. Espero ter ajudado!"])["ocorrencias"]))
+check("J23 oferta de chatbot com 'me avise se precisar de mais' dispara", "J23" in ids(
+    "A minuta está pronta. Me avise se precisar de mais alguma coisa."))
+check("J23 'me avise se' simples em recado ao cliente não dispara", "J23" not in ids(
+    "A audiência foi marcada para 10/03/2027. Me avise se puder comparecer."))
 check("J23 vocabulário de sistema é erro", any(
     o["padrao"] == "J23" and o["severidade"] == "erro" for o in
     jm.analisar(["O julgado ficou como placeholder, conforme o arquivo minuta.md."])["ocorrencias"]))
