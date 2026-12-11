@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "docs"
 OUTPUT = ROOT / ".site-build"
-PACKAGE_FILES = ("SKILL.md", "LICENSE", "scripts/jusmanizer.py")
+PACKAGE_FILES = ("SKILL.md", "referencias/exemplos.md", "LICENSE", "NOTICE", "scripts/jusmanizer.py")
 
 
 def skill_metadata():

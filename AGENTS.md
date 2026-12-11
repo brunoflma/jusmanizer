@@ -7,9 +7,12 @@ Este arquivo explica como alterar o Jusmanizer sem quebrar o pacote nem o prompt
 O Jusmanizer é uma skill de agente escrita em Markdown, mais um detector determinístico em
 Python puro. Não há etapa de build.
 
-- `SKILL.md` é o produto e a única fonte do prompt. Traz o frontmatter portátil, a explicação
-  de por que o texto de IA soa assim, o fluxo de trabalho, a revisão de língua e os 34 padrões em oito grupos,
-  ordenados por força.
+- `SKILL.md` é o produto e o núcleo do prompt, lido inteiro a cada uso. Traz o frontmatter
+  portátil, a explicação de por que o texto de IA soa assim, o fluxo de trabalho, a revisão de
+  língua e os 34 padrões em oito grupos, ordenados por força, cada um com o que observar e a
+  regra.
+- `referencias/exemplos.md` traz o antes e depois de cada padrão, pelo mesmo número. É lido sob
+  demanda: o fluxo manda ver os exemplos dos padrões marcados.
 - `README.md` é para o advogado: o problema, antes e depois, o que a ferramenta nunca faz, uso
   diário, instalação passo a passo, as 34 regras em linguagem forense, licença e
   responsabilidade. Sem jargão técnico no corpo.
@@ -39,11 +42,15 @@ Python puro. Não há etapa de build.
   `plugin.json` (`.claude-plugin` e `.cursor-plugin`) e `VERSAO` do `jusmanizer.py`. O README é escrito para o advogado, sem versão nem histórico;
   mudanças de comportamento ficam registradas na mensagem de commit e na tag. Não acrescente `version` de nível superior ao frontmatter.
 - **Descrição.** Os manifestos de plugin usam a primeira frase da descrição do SKILL.md.
-- **Tamanho.** O SKILL.md é lido inteiro a cada uso. O validador limita a 6.000 palavras;
-  mudança que acrescenta palavras precisa merecê-las.
+- **Tamanho.** O SKILL.md é lido inteiro a cada uso. O validador limita a 6.000 palavras e
+  `referencias/exemplos.md` a 4.000; mudança que acrescenta palavras precisa merecê-las.
+- **Onde cada coisa mora.** Regra, lista do que observar e exceção ficam no SKILL.md. Antes,
+  depois e caso que fica vão para `referencias/exemplos.md`, sob `## Jnn Nome` com o mesmo nome
+  do padrão. O validador reprova antes e depois no SKILL.md. Arquivo novo de referência entra
+  no `PACKAGE_FILES` de `scripts/build-site.py`, para ir no ZIP.
 - **Exemplos.** O "Depois" de cada exemplo só usa fato, data, documento e dispositivo que já
   estavam no "Antes". Exemplo que inventa ensina o modelo a inventar.
-- **Risca na prosa.** O SKILL.md não pode ter travessão nem meia-risca fora de linha de
+- **Risca na prosa.** O SKILL.md e os exemplos não podem ter travessão nem meia-risca fora de linha de
   exemplo (`>`), de tabela ou de trecho em código. O validador reprova.
 - **Revisão de língua.** O detector marca com P (P01, P02) só o erro de língua sem ambiguidade; esses códigos não são padrões do catálogo e não ganham número J. Concordância e regência ficam com o redator.
 - **Detector.** Todo padrão detectado tem teste positivo e teste negativo (o caso legítimo que

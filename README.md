@@ -97,7 +97,7 @@ Instrução escondida no texto revisado, como uma nota dirigida à IA numa peça
 3. Use a opção de enviar uma skill, selecione o ZIP e habilite-a.
 4. Em uma conversa, peça **“jusmaniza este texto”**.
 
-O ZIP contém a pasta `jusmanizer` com o arquivo de instruções e o verificador. A disponibilidade de skills depende da conta e das permissões do ambiente. Consulte o [guia oficial do Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude) se a opção não aparecer.
+O ZIP contém a pasta `jusmanizer` com o arquivo de instruções, os exemplos e o verificador. A disponibilidade de skills depende da conta e das permissões do ambiente. Consulte o [guia oficial do Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude) se a opção não aparecer.
 
 ### Claude Code
 

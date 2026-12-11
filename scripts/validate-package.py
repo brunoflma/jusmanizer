@@ -9,8 +9,10 @@
   · README com cada padrão uma vez, e contagem de padrões e de grupos igual à do SKILL.md;
   · toda referência Jnn do SKILL.md, do README e do AGENTS.md aponta para padrão existente;
   · SKILL.md com até 6.000 palavras, porque ele é lido inteiro a cada uso;
+  · exemplos em referencias/exemplos.md (## Jnn Nome, em ordem, com o mesmo nome do
+    padrão), até 4.000 palavras; o SKILL.md aponta para o arquivo e não traz antes e depois;
   · manifestos de plugin com a primeira frase da descrição do SKILL.md;
-  · nenhuma risca (travessão ou meia-risca) na prosa do SKILL.md fora de linha de exemplo
+  · nenhuma risca (travessão ou meia-risca) na prosa do SKILL.md e dos exemplos fora de linha de exemplo
     (que começa por `>`), de tabela (`|`), de frontmatter e de trecho em código;
   · manifestos com nome `jusmanizer`; o do Claude aponta skills ["./"], o do Cursor omite
     `skills` para carregar o SKILL.md da raiz.
@@ -29,6 +31,8 @@ except Exception:
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIMITE_PALAVRAS = 6000
+LIMITE_EXEMPLOS = 4000
+EXEMPLOS = "referencias/exemplos.md"
 falhas = []
 
 
@@ -47,6 +51,7 @@ def ler_json(rel):
 skill = ler("SKILL.md")
 readme = ler("README.md")
 agents = ler("AGENTS.md")
+exemplos = ler(EXEMPLOS) if os.path.exists(os.path.join(RAIZ, EXEMPLOS)) else ""
 plugin = ler_json(".claude-plugin/plugin.json")
 market = ler_json(".claude-plugin/marketplace.json")
 cursor = ler_json(".cursor-plugin/plugin.json")
@@ -85,7 +90,8 @@ if f"**{total} padrões de revisão**" not in readme or f"**{extenso} grupos**" 
     falhas.append(f"README: a abertura deve dizer {total} padrões em {extenso} grupos")
 
 # Referências Jnn: um renumerar pode deixá-las apontando para o nada.
-for nome, texto in (("SKILL.md", skill), ("README.md", readme), ("AGENTS.md", agents)):
+for nome, texto in (("SKILL.md", skill), (EXEMPLOS, exemplos), ("README.md", readme),
+                    ("AGENTS.md", agents)):
     fora = sorted({int(n) for n in re.findall(r"\bJ(\d{2})\b", texto)} - set(range(1, total + 1)))
     if fora:
         falhas.append(f"{nome} cita padrão inexistente: {['J%02d' % n for n in fora]}")
@@ -94,6 +100,28 @@ for nome, texto in (("SKILL.md", skill), ("README.md", readme), ("AGENTS.md", ag
 palavras = len(skill.split())
 if palavras > LIMITE_PALAVRAS:
     falhas.append(f"SKILL.md tem {palavras} palavras; o teto é {LIMITE_PALAVRAS}")
+
+# Exemplos: lidos sob demanda, pelo número do padrão marcado.
+titulos = dict(re.findall(r"^### (J\d{2}) (.+)$", skill, re.M))
+secoes = re.findall(r"^## (J\d{2}) (.+)$", exemplos, re.M)
+ids_ex = [i for i, _ in secoes]
+if not exemplos:
+    falhas.append(f"arquivo de exemplos ausente: {EXEMPLOS}")
+elif ids_ex != sorted(set(ids_ex)):
+    falhas.append(f"{EXEMPLOS}: padrões fora de ordem ou repetidos: {ids_ex}")
+for i, nome in secoes:
+    if titulos.get(i) != nome:
+        falhas.append(f"{EXEMPLOS}: '## {i} {nome}' difere do título no SKILL.md")
+for bloco_ex in re.split(r"^(?=## J\d{2} )", exemplos, flags=re.M)[1:]:
+    if not re.search(r"^\*\*(Antes|Fica)", bloco_ex, re.M):
+        falhas.append(f"{EXEMPLOS}: {bloco_ex.split()[1]} sem antes ou caso que fica")
+palavras_ex = len(exemplos.split())
+if palavras_ex > LIMITE_EXEMPLOS:
+    falhas.append(f"{EXEMPLOS} tem {palavras_ex} palavras; o teto é {LIMITE_EXEMPLOS}")
+if EXEMPLOS not in skill:
+    falhas.append(f"SKILL.md deve apontar para {EXEMPLOS}")
+if re.search(r"^\*\*(Antes|Depois|Fica)\b", skill, re.M):
+    falhas.append(f"SKILL.md: antes e depois ficam em {EXEMPLOS}, não no SKILL.md")
 
 # Descrição: os manifestos usam a primeira frase da descrição do SKILL.md.
 bloco = re.search(r"^description: \|\n((?:  .*\n)+)", yaml + "\n", re.M)
@@ -107,24 +135,29 @@ if not primeira or descricoes != {primeira}:
 
 # Prosa do SKILL.md sem risca. Pula frontmatter, linha de exemplo (`>`), tabela (`|`), bloco
 # de código (```) e trecho em código inline (`…`), onde a risca é o objeto e não o vício.
-em_frontmatter = False
-em_codigo = False
-for n, linha in enumerate(skill.splitlines(), 1):
-    if n == 1 and linha.strip() == "---":
-        em_frontmatter = True
-        continue
-    if em_frontmatter:
-        if linha.strip() == "---":
-            em_frontmatter = False
-        continue
-    if linha.strip().startswith("```"):
-        em_codigo = not em_codigo
-        continue
-    if em_codigo or linha.startswith(">") or linha.startswith("|"):
-        continue
-    limpa = re.sub(r"`[^`]*`", "", linha)
-    if "—" in limpa or "–" in limpa:
-        falhas.append(f"SKILL.md:{n} tem risca na prosa (fora de exemplo): {linha.strip()[:70]}")
+def conferir_risca(nome, texto):
+    em_frontmatter = False
+    em_codigo = False
+    for n, linha in enumerate(texto.splitlines(), 1):
+        if n == 1 and linha.strip() == "---":
+            em_frontmatter = True
+            continue
+        if em_frontmatter:
+            if linha.strip() == "---":
+                em_frontmatter = False
+            continue
+        if linha.strip().startswith("```"):
+            em_codigo = not em_codigo
+            continue
+        if em_codigo or linha.startswith(">") or linha.startswith("|"):
+            continue
+        limpa = re.sub(r"`[^`]*`", "", linha)
+        if "—" in limpa or "–" in limpa:
+            falhas.append(f"{nome}:{n} tem risca na prosa (fora de exemplo): {linha.strip()[:70]}")
+
+
+conferir_risca("SKILL.md", skill)
+conferir_risca(EXEMPLOS, exemplos)
 
 # Manifestos
 if plugin.get("name") != "jusmanizer" or plugin.get("skills") != ["./"]:
@@ -136,7 +169,7 @@ if market.get("name") != "jusmanizer" or not any(
     falhas.append("marketplace.json: name e plugins[].name devem ser 'jusmanizer'")
 if not re.search(r"^name:\s*jusmanizer\s*$", yaml, re.M):
     falhas.append("SKILL.md: frontmatter name deve ser jusmanizer")
-for rel in ("LICENSE", "AGENTS.md", "agents/openai.yaml", "scripts/test_jusmanizer.py"):
+for rel in ("LICENSE", "NOTICE", EXEMPLOS, "AGENTS.md", "agents/openai.yaml", "scripts/test_jusmanizer.py"):
     if not os.path.exists(os.path.join(RAIZ, rel)):
         falhas.append(f"arquivo obrigatório ausente: {rel}")
 
@@ -144,5 +177,5 @@ if falhas:
     print("FALHAS:\n  - " + "\n  - ".join(falhas))
 else:
     print(f"OK: pacote coerente, v{v_skill.group(1)}, {total} padrões em {len(grupos)} grupos, "
-          f"{palavras} palavras")
+          f"{palavras} palavras no SKILL.md e {palavras_ex} nos exemplos")
 sys.exit(1 if falhas else 0)
