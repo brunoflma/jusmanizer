@@ -50,7 +50,9 @@ Python puro. Não há etapa de build.
   `<!-- versão: X.Y.Z -->` com a versão nova. O validador reprova a versão nova sem notas
   novas.
 - **Verificação do PR.** `.github/workflows/check.yml` roda em cada PR os testes do detector, o
-  validador, o build do site e os testes do site. O PR só vai para o merge com ela verde.
+  validador, o build do site, os testes do site, `npx skills add . --list` e
+  `claude plugin validate .`. O PR só vai para o merge com ela verde. As versões das duas
+  ferramentas de npm ficam fixas no `env` do workflow; o Dependabot não as atualiza.
 - **Dependabot.** `.github/dependabot.yml` abre um PR por mês quando sai versão nova de uma
   Action dos workflows. As Actions ficam fixadas por SHA, com a versão em comentário.
 - **Descrição.** Os manifestos de plugin usam a primeira frase da descrição do SKILL.md.
