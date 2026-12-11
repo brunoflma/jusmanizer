@@ -473,10 +473,10 @@ _RX_RELATO = re.compile(
     r"insurg(?:e|em|iu|iram)-se)\b", _I)
 
 
-def _fecho_que_repete(i, txt, titulos, continua=frozenset()):
+def _fecho_que_repete(i, txt, titulos):
     """(início, fim) do fecho J04 reconhecível pela forma, ou None."""
-    if i in titulos or i in continua:
-        return None                        # título, ou parágrafo que segue na linha de baixo
+    if i in titulos:
+        return None
     limpo = txt.strip()
     if i > 0 and _RX_FECHO_SOLTO.match(limpo):
         ini = txt.find(limpo)
@@ -547,10 +547,6 @@ def _padroes_regex(paras, titulos, excluir, continua=frozenset()):
                     contagem_vocab[k] += 1
                     if _VOCAB_IA[k] or contagem_vocab[k] >= 2:
                         ocs.append(_ocorrencia("J12", i, txt, m.start(), m.end()))
-        if "J04" not in excluir:
-            pos = _fecho_que_repete(i, txt, titulos, continua)
-            if pos:
-                ocs.append(_ocorrencia("J04", i, txt, *pos))
         if i in titulos and "J20" not in excluir and _titulo_em_title_case(txt):
             ocs.append(_ocorrencia("J20", i, txt, 0, len(txt)))
         if i in titulos and "J25" not in excluir and i + 1 < len(paras):
@@ -560,6 +556,19 @@ def _padroes_regex(paras, titulos, excluir, continua=frozenset()):
             pf = {w.lower() for w in re.findall(r"[\wÀ-ÿ]{3,}", primeira)}
             if pt and len(pf) <= 12 and len(pt & pf) >= 0.6 * len(pt):
                 ocs.append(_ocorrencia("J25", i + 1, prox, 0, len(primeira)))
+    # J04 pela forma, sobre o parágrafo inteiro do markdown: as linhas ligadas por quebra
+    # simples (`continua`) se juntam, para que o fecho partido entre linhas também conte.
+    if "J04" not in excluir:
+        k = 0
+        while k < len(paras):
+            fim = k
+            while fim in continua and fim + 1 < len(paras):
+                fim += 1
+            inteiro = " ".join(paras[k:fim + 1])
+            pos = _fecho_que_repete(k, inteiro, titulos)
+            if pos:
+                ocs.append(_ocorrencia("J04", k, inteiro, *pos))
+            k = fim + 1
     # J09 em escala de parágrafo: três parágrafos seguidos com a mesma abertura de duas
     # palavras. Título e item de lista ("a)", "1.", "-") ficam fora: lista se abre igual.
     if "J09" not in excluir:

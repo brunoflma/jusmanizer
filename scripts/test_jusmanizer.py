@@ -294,6 +294,11 @@ paras_md, _ = jm.paragrafos_prosa_markdown(
 check("markdown: quebra simples de linha marca continuação", cont_md == {1} and len(paras_md) == 3)
 check("J04 'Em suma' seguido de linha de continuação não dispara",
       "J04" not in {o["padrao"] for o in jm.analisar(paras_md, continua=cont_md)["ocorrencias"]})
+cont_2l = set()
+paras_2l, _ = jm.paragrafos_prosa_markdown(
+    "Introdução.\n\nA cláusula é nula. Em suma, a cobrança\né indevida.\n", continuacoes=cont_2l)
+check("J04 'Em suma' partido em duas linhas do markdown dispara",
+      "J04" in {o["padrao"] for o in jm.analisar(paras_2l, continua=cont_2l)["ocorrencias"]})
 cont_rot = set()
 paras_rot, _ = jm.paragrafos_prosa_markdown(
     "Autor: João da Silva  \nRéu: Banco S.A.  \nValor da causa: R$ 10.000,00\n",
