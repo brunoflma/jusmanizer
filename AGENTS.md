@@ -41,6 +41,12 @@ Python puro. Não há etapa de build.
 - **Versão.** Igual em quatro lugares: `metadata.version` do SKILL.md, `version` dos dois
   `plugin.json` (`.claude-plugin` e `.cursor-plugin`) e `VERSAO` do `jusmanizer.py`. O README é escrito para o advogado, sem versão nem histórico;
   mudanças de comportamento ficam registradas na mensagem de commit e na tag. Não acrescente `version` de nível superior ao frontmatter.
+- **Tag.** Não crie tag à mão. Quando a versão nova chega ao `main`, o workflow
+  `.github/workflows/tag.yml` roda os testes e o validador e cria a tag `v<versão>` no commit
+  do merge. Se a tag já existe, ele não faz nada. Para recriar, rode o workflow pela aba
+  Actions (Run workflow).
+- **Dependabot.** `.github/dependabot.yml` abre um PR por mês quando sai versão nova de uma
+  Action dos workflows. As Actions ficam fixadas por SHA, com a versão em comentário.
 - **Descrição.** Os manifestos de plugin usam a primeira frase da descrição do SKILL.md.
 - **Tamanho.** O SKILL.md é lido inteiro a cada uso. O validador limita a 6.000 palavras e
   `referencias/exemplos.md` a 4.000; mudança que acrescenta palavras precisa merecê-las.
