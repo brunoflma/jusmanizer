@@ -282,6 +282,18 @@ check("J04 'Em suma,' em parágrafo próprio de fecho dispara", "J04" in ids_doc
     base04, "Em suma, a cobrança é indevida e o banco deve restituir a diferença."))
 check("J04 'Em suma,' com abreviatura de artigo no fecho dispara", "J04" in ids_doc(
     base04, "Em suma, o banco deve restituir em dobro (art. 42, parágrafo único, do CDC)."))
+check("J04 'Em suma,' no fecho do primeiro parágrafo dispara", "J04" in ids_doc(
+    "A cláusula é nula. O valor deve ser restituído. Em suma, a cláusula é nula e o valor "
+    "deve ser restituído."))
+check("J04 'Em suma,' que abre o documento não dispara", "J04" not in ids_doc(
+    "Em suma, o réu deve restituir a diferença."))
+paras_md, _ = jm.paragrafos_prosa_markdown(
+    "Introdução.\n\nEm suma, o contrato previa 48 parcelas.\nO banco descontou mais do que isso.\n")
+check("markdown: quebra simples de linha continua o parágrafo", len(paras_md) == 2)
+check("J04 'Em suma' seguido de linha de continuação não dispara",
+      "J04" not in ids_doc(*paras_md))
+paras_lista, _ = jm.paragrafos_prosa_markdown("Pedidos:\n- a citação;\n- a condenação.\n")
+check("markdown: item de lista continua parágrafo próprio", len(paras_lista) == 3)
 check("J04 'Em síntese, alega o autor' no relatório não dispara", "J04" not in ids_doc(
     "I. Relatório", "Em síntese, alega o autor que contratou o empréstimo em 10/01/2025."))
 check("J04 'Em síntese, o réu sustenta' não dispara", "J04" not in ids_doc(

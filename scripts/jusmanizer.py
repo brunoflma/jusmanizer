@@ -472,10 +472,10 @@ _RX_RELATO = re.compile(
 
 def _fecho_que_repete(i, txt, titulos):
     """(início, fim) do fecho J04 reconhecível pela forma, ou None."""
-    if i in titulos or i == 0:
+    if i in titulos:
         return None
     limpo = txt.strip()
-    if _RX_FECHO_SOLTO.match(limpo):
+    if i > 0 and _RX_FECHO_SOLTO.match(limpo):
         ini = txt.find(limpo)
         return ini, ini + len(limpo)
     # O último "Em suma," que abre período, sem período novo depois dele. Abreviatura
@@ -484,6 +484,8 @@ def _fecho_que_repete(i, txt, titulos):
     if not inicios:
         return None
     ini = inicios[-1].start("fecho")
+    if i == 0 and ini == 0:
+        return None                        # abertura do documento, não fecho
     resto = txt[ini:]
     if _RX_PERIODO_NOVO.search(resto) or _RX_RELATO.search(" ".join(resto.split()[:6])):
         return None
@@ -661,6 +663,9 @@ _BLOCOS_EXCLUIDOS = ("cita", "quote", "transcri", "ementa", "juris", "tabela")
 _RX_ITALICO_INTEGRAL = re.compile(r"^\*(?!\*)[^*].*[^*]\*$")
 
 
+_RX_ITEM_LISTA = re.compile(r"^(?:[-*+]\s|\d+[.)]\s|[a-z]\)\s)")
+
+
 def paragrafos_prosa_markdown(src):
     """(paragrafos, indices_de_titulo) da prosa autoral de um markdown."""
     paras, titulos = [], set()
@@ -671,6 +676,7 @@ def paragrafos_prosa_markdown(src):
         fim = next((k for k in range(1, len(linhas)) if linhas[k].strip() == "---"), None)
         if fim is not None:
             linhas = linhas[fim + 1:]
+    anterior_prosa = False                 # a linha anterior foi prosa do mesmo parágrafo
     for bruto in linhas:
         s = bruto.strip()
         if s.startswith("```"):
@@ -683,18 +689,27 @@ def paragrafos_prosa_markdown(src):
             bloco = tipo if bloco is None and tipo else None
             continue
         if not s:
+            anterior_prosa = False
             continue
         if bloco and any(bloco.startswith(t) for t in _BLOCOS_EXCLUIDOS):
             continue
         if s.startswith((">", "|")):
+            anterior_prosa = False
             continue
         if _RX_ITALICO_INTEGRAL.match(s):
+            anterior_prosa = False
             continue
         if s.startswith("#"):
             titulos.add(len(paras))
             paras.append(s.lstrip("#").strip())
+            anterior_prosa = False
+            continue
+        # Quebra simples de linha não abre parágrafo novo no markdown. Item de lista abre.
+        if anterior_prosa and not _RX_ITEM_LISTA.match(s):
+            paras[-1] = paras[-1] + " " + s
             continue
         paras.append(s)
+        anterior_prosa = True
     return paras, titulos
 
 
