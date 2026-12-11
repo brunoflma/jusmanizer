@@ -115,14 +115,14 @@ Depois, inicie uma conversa com a skill disponível e peça a revisão.
 
 ### Outros assistentes compatíveis
 
-O [SKILL.md](SKILL.md) é um arquivo de instruções em texto. Em ambientes que aceitam skills, instale-o pelo mecanismo correspondente. Em assistentes que aceitam arquivos ou instruções de projeto, forneça o conteúdo e peça explicitamente que ele seja seguido.
+O [SKILL.md baixado pelo site](https://brunoflma.github.io/jusmanizer/downloads/SKILL.md) é um arquivo de instruções em texto, com os exemplos no fim. Em ambientes que aceitam skills, instale-o pelo mecanismo correspondente. Em assistentes que aceitam arquivos ou instruções de projeto, forneça o conteúdo e peça explicitamente que ele seja seguido.
 
 Isso não significa que ChatGPT, Gemini, Codex e outros produtos tenham a mesma interface de instalação ou os mesmos recursos. O resultado depende do ambiente e do modelo utilizado.
 
 <details>
 <summary><strong>Instalação manual e ferramentas de desenvolvimento</strong></summary>
 
-No Claude Code, também é possível colocar o `SKILL.md` em uma pasta `jusmanizer` dentro da pasta de skills. No Windows, o caminho pessoal é `C:\Users\SEU-USUARIO\.claude\skills\jusmanizer\`.
+No Claude Code, também é possível colocar o `SKILL.md` e a pasta `referencias` em uma pasta `jusmanizer` dentro da pasta de skills. No Windows, o caminho pessoal é `C:\Users\SEU-USUARIO\.claude\skills\jusmanizer\`.
 
 Para descobrir a skill com o instalador `skills`:
 
@@ -242,7 +242,7 @@ pi install git:github.com/brunoflma/jusmanizer
 
 Além dos padrões, a revisão corrige a língua: concordância, regência, pontuação, crase, frase sem sujeito ou sem objeto, “este” e “esse”, hífen de quebra de linha esquecido e designação das partes, que fica a mesma na peça inteira. Transcrições não são corrigidas.
 
-O catálogo completo, com critérios, exceções e exemplos, está no [SKILL.md](SKILL.md). A amostra de voz fornecida pelo advogado tem prioridade sobre preferências gerais de estilo.
+O catálogo completo, com critérios e exceções, está no [SKILL.md](SKILL.md), e os exemplos, em [referencias/exemplos.md](referencias/exemplos.md). O SKILL.md baixado pelo site já traz os dois num arquivo só. A amostra de voz fornecida pelo advogado tem prioridade sobre preferências gerais de estilo.
 
 ## Verificador de arquivos
 

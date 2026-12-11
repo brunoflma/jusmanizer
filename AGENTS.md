@@ -47,7 +47,8 @@ Python puro. Não há etapa de build.
 - **Onde cada coisa mora.** Regra, lista do que observar e exceção ficam no SKILL.md. Antes,
   depois e caso que fica vão para `referencias/exemplos.md`, sob `## Jnn Nome` com o mesmo nome
   do padrão. O validador reprova antes e depois no SKILL.md. Arquivo novo de referência entra
-  no `PACKAGE_FILES` de `scripts/build-site.py`, para ir no ZIP.
+  no `PACKAGE_FILES` de `scripts/build-site.py`, para ir no ZIP. O SKILL.md avulso do site é
+  gerado pelo build com os exemplos no fim, num arquivo só; não o edite à mão.
 - **Exemplos.** O "Depois" de cada exemplo só usa fato, data, documento e dispositivo que já
   estavam no "Antes". Exemplo que inventa ensina o modelo a inventar.
 - **Risca na prosa.** O SKILL.md e os exemplos não podem ter travessão nem meia-risca fora de linha de

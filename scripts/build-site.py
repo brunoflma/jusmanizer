@@ -30,6 +30,19 @@ def skill_metadata():
     return {"ruleCount": len(ids), "groupCount": len(groups), "groups": groups}
 
 
+def standalone_skill():
+    """SKILL.md avulso do site: o núcleo com os exemplos no fim, num arquivo só."""
+    skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+    examples = (ROOT / "referencias/exemplos.md").read_text(encoding="utf-8")
+    pointer = re.compile(r"em\s+`referencias/exemplos\.md`,\s+pelo\s+mesmo\s+número;\s+sem\s+esse\s+arquivo,\s+siga\s+o\s+catálogo\.")
+    skill, count = pointer.subn("na seção \"Exemplos do catálogo\", no fim deste arquivo, pelo mesmo número.", skill)
+    if count != 1:
+        raise ValueError("SKILL.md must point once to referencias/exemplos.md")
+    body = examples.split("\n## ", 1)[1]
+    body = re.sub(r"(?m)^## (J\d{2} )", r"### \1", "## " + body)
+    return skill.rstrip("\n") + "\n\n## Exemplos do catálogo\n\n" + body
+
+
 def validate_examples(metadata):
     examples = json.loads((SITE / "assets/examples.json").read_text(encoding="utf-8"))
     known = {rule["id"] for group in metadata["groups"] for rule in group["rules"]}
@@ -66,12 +79,12 @@ def build():
     (OUTPUT / "assets/rules.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     downloads = OUTPUT / "downloads"
     downloads.mkdir(exist_ok=True)
-    shutil.copy2(ROOT / "SKILL.md", downloads / "SKILL.md")
+    (downloads / "SKILL.md").write_text(standalone_skill(), encoding="utf-8")
     with zipfile.ZipFile(downloads / "jusmanizer.zip", "w", compression=zipfile.ZIP_DEFLATED) as package:
         for name in PACKAGE_FILES:
             package.write(ROOT / name, arcname=f"jusmanizer/{name}")
     (OUTPUT / ".nojekyll").touch()
-    print(f"Site built: 7 examples, {metadata['ruleCount']} rules, {metadata['groupCount']} groups, canonical ZIP and SKILL.md downloads.")
+    print(f"Site built: 7 examples, {metadata['ruleCount']} rules, {metadata['groupCount']} groups, canonical ZIP and single-file SKILL.md with examples.")
 
 
 if __name__ == "__main__":
