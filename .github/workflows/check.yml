@@ -1,0 +1,34 @@
+name: Check
+
+# Roda em cada PR os mesmos testes que a publicação do site e a tag rodam no main,
+# para que o erro apareça antes do merge.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the detector and validate the package
+        run: |
+          python3 scripts/test_jusmanizer.py
+          python3 scripts/validate-package.py
+      - name: Build and test the website
+        run: |
+          python3 scripts/build-site.py
+          python3 scripts/test_site.py
+          python3 scripts/test_render_capa.py
+          node --check docs/assets/app.js
