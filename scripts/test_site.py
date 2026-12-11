@@ -53,7 +53,19 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(set(package.namelist()), {f"jusmanizer/{name}" for name in BUILDER.PACKAGE_FILES})
             for name in BUILDER.PACKAGE_FILES:
                 self.assertEqual(package.read(f"jusmanizer/{name}"), (BUILDER.ROOT / name).read_bytes())
-        self.assertEqual((BUILDER.OUTPUT / "downloads/SKILL.md").read_bytes(), (BUILDER.ROOT / "SKILL.md").read_bytes())
+        self.assertEqual((BUILDER.OUTPUT / "downloads/SKILL.md").read_text(encoding="utf-8"), BUILDER.standalone_skill())
+
+    def test_standalone_skill_carries_every_example(self):
+        single = (BUILDER.OUTPUT / "downloads/SKILL.md").read_text(encoding="utf-8")
+        examples = (BUILDER.ROOT / "referencias/exemplos.md").read_text(encoding="utf-8")
+        self.assertNotIn("referencias/exemplos.md", single)
+        self.assertIn("## Exemplos do catálogo", single)
+        self.assertLess(single.index("## Exemplos do catálogo"), single.index("## Fontes"))
+        for rule_id, name in re.findall(r"^## (J\d{2}) (.+)$", examples, re.M):
+            self.assertIn(f"### {rule_id} {name}", single)
+        for line in examples.splitlines():
+            if line.startswith(">"):
+                self.assertIn(line, single)
 
     def test_page_links_and_share_metadata(self):
         parser = PageParser()

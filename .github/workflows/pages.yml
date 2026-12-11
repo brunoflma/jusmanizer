@@ -6,7 +6,9 @@ on:
     paths:
       - "docs/**"
       - "SKILL.md"
+      - "referencias/**"
       - "LICENSE"
+      - "NOTICE"
       - "scripts/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:

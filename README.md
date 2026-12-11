@@ -97,7 +97,7 @@ Instrução escondida no texto revisado, como uma nota dirigida à IA numa peça
 3. Use a opção de enviar uma skill, selecione o ZIP e habilite-a.
 4. Em uma conversa, peça **“jusmaniza este texto”**.
 
-O ZIP contém a pasta `jusmanizer` com o arquivo de instruções e o verificador. A disponibilidade de skills depende da conta e das permissões do ambiente. Consulte o [guia oficial do Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude) se a opção não aparecer.
+O ZIP contém a pasta `jusmanizer` com o arquivo de instruções, os exemplos e o verificador. A disponibilidade de skills depende da conta e das permissões do ambiente. Consulte o [guia oficial do Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude) se a opção não aparecer.
 
 ### Claude Code
 
@@ -115,14 +115,14 @@ Depois, inicie uma conversa com a skill disponível e peça a revisão.
 
 ### Outros assistentes compatíveis
 
-O [SKILL.md](SKILL.md) é um arquivo de instruções em texto. Em ambientes que aceitam skills, instale-o pelo mecanismo correspondente. Em assistentes que aceitam arquivos ou instruções de projeto, forneça o conteúdo e peça explicitamente que ele seja seguido.
+O [SKILL.md baixado pelo site](https://brunoflma.github.io/jusmanizer/downloads/SKILL.md) é um arquivo de instruções em texto, com os exemplos no fim. Em ambientes que aceitam skills, instale-o pelo mecanismo correspondente. Em assistentes que aceitam arquivos ou instruções de projeto, forneça o conteúdo e peça explicitamente que ele seja seguido.
 
 Isso não significa que ChatGPT, Gemini, Codex e outros produtos tenham a mesma interface de instalação ou os mesmos recursos. O resultado depende do ambiente e do modelo utilizado.
 
 <details>
 <summary><strong>Instalação manual e ferramentas de desenvolvimento</strong></summary>
 
-No Claude Code, também é possível colocar o `SKILL.md` em uma pasta `jusmanizer` dentro da pasta de skills. No Windows, o caminho pessoal é `C:\Users\SEU-USUARIO\.claude\skills\jusmanizer\`.
+No Claude Code, também é possível colocar o `SKILL.md` e a pasta `referencias` em uma pasta `jusmanizer` dentro da pasta de skills. No Windows, o caminho pessoal é `C:\Users\SEU-USUARIO\.claude\skills\jusmanizer\`.
 
 Para descobrir a skill com o instalador `skills`:
 
@@ -242,7 +242,7 @@ pi install git:github.com/brunoflma/jusmanizer
 
 Além dos padrões, a revisão corrige a língua: concordância, regência, pontuação, crase, frase sem sujeito ou sem objeto, “este” e “esse”, hífen de quebra de linha esquecido e designação das partes, que fica a mesma na peça inteira. Transcrições não são corrigidas.
 
-O catálogo completo, com critérios, exceções e exemplos, está no [SKILL.md](SKILL.md). A amostra de voz fornecida pelo advogado tem prioridade sobre preferências gerais de estilo.
+O catálogo completo, com critérios e exceções, está no [SKILL.md](SKILL.md), e os exemplos, em [referencias/exemplos.md](referencias/exemplos.md). O SKILL.md baixado pelo site já traz os dois num arquivo só. A amostra de voz fornecida pelo advogado tem prioridade sobre preferências gerais de estilo.
 
 ## Verificador de arquivos
 
@@ -265,6 +265,10 @@ python scripts/jusmanizer.py peca.md --ignorar-ancora 0000000-00.0000.0.00.0000
 ```
 
 O verificador não cobre todo o julgamento contextual da skill e não determina se um texto foi escrito por uma pessoa ou por IA.
+
+## Fontes
+
+O Jusmanizer é uma adaptação do [humanizer](https://github.com/blader/humanizer), projeto aberto que cataloga os sinais da escrita gerada por IA. A origem desses sinais é o guia [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), mantido por editores da Wikipedia. As regras foram ajustadas ao texto jurídico brasileiro, e as do grupo próprio da peça (transcrição, tratamento, formalidade, fórmula forense, fidelidade e referente) foram escritas para este projeto. A regra de nunca acrescentar fato é do Jusmanizer e prevalece sobre a fonte.
 
 ## Uso responsável e licença
 

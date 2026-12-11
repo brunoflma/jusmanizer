@@ -160,6 +160,7 @@ code { font-family: var(--mono); font-size: .86em; }
 .name-band h2 span { color: var(--red-on-ink); font-size: .62em; margin-top: 10px; }
 .name-copy { display: grid; gap: 14px; font-size: 18px; padding-left: 26px; border-left: 2px solid var(--red-on-ink); }
 .name-copy i { color: var(--on-ink); }
+.name-copy a { color: var(--on-ink); text-decoration: underline; text-underline-offset: 3px; }
 .mono-note { color: var(--on-ink-muted); font: 600 11px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 
 /* Demonstração: a folha corrigida */

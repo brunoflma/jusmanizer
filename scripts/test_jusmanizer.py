@@ -211,6 +211,10 @@ check("J22 régua não é J01", "J01" not in ids("----"))
 check("J23 rastro de chat é erro", any(
     o["padrao"] == "J23" and o["severidade"] == "erro" for o in
     jm.analisar(["Segue abaixo a minuta. Espero ter ajudado!"])["ocorrencias"]))
+check("J23 oferta de chatbot com 'me avise se precisar de mais' dispara", "J23" in ids(
+    "A minuta está pronta. Me avise se precisar de mais alguma coisa."))
+check("J23 'me avise se' simples em recado ao cliente não dispara", "J23" not in ids(
+    "A audiência foi marcada para 10/03/2027. Me avise se puder comparecer."))
 check("J23 vocabulário de sistema é erro", any(
     o["padrao"] == "J23" and o["severidade"] == "erro" for o in
     jm.analisar(["O julgado ficou como placeholder, conforme o arquivo minuta.md."])["ocorrencias"]))
@@ -262,6 +266,73 @@ for frase in ("A partir de agora, e à partir de amanhã.", "Requer à Vossa Exc
     check(f"P02 crase indevida: {frase[:28]}", "P02" in ids(frase))
 check("P02 crase legítima não dispara", "P02" not in ids(
     "Entregou à autora e à mulher dele; foi à audiência às 14h."))
+
+# ── J04 fecho que repete (pela forma) ────────────────────────────────────────────────
+def ids_doc(*paras):
+    """Padrões acusados num documento de vários parágrafos."""
+    return {o["padrao"] for o in jm.analisar(list(paras))["ocorrencias"]}
+
+
+base04 = "O réu não pagou nenhuma das parcelas de abril a agosto de 2026 (Doc. 04)."
+check("J04 'É o que basta.' em parágrafo próprio é aviso", "J04" in ids_doc(base04, "É o que basta."))
+check("J04 'Em suma,' no último período do parágrafo dispara", "J04" in ids_doc(
+    "Intro.", "A cláusula é nula. O valor deve ser restituído. Em suma, a cláusula é nula e o "
+    "valor deve ser restituído."))
+check("J04 'Em suma,' em parágrafo próprio de fecho dispara", "J04" in ids_doc(
+    base04, "Em suma, a cobrança é indevida e o banco deve restituir a diferença."))
+check("J04 'Em suma,' com abreviatura de artigo no fecho dispara", "J04" in ids_doc(
+    base04, "Em suma, o banco deve restituir em dobro (art. 42, parágrafo único, do CDC)."))
+check("J04 'Em suma,' no fecho do primeiro parágrafo dispara", "J04" in ids_doc(
+    "A cláusula é nula. O valor deve ser restituído. Em suma, a cláusula é nula e o valor "
+    "deve ser restituído."))
+check("J04 'Em suma,' que abre o documento não dispara", "J04" not in ids_doc(
+    "Em suma, o réu deve restituir a diferença."))
+cont_md = set()
+paras_md, _ = jm.paragrafos_prosa_markdown(
+    "Introdução.\n\nEm suma, o contrato previa 48 parcelas.\nO banco descontou mais do que isso.\n",
+    continuacoes=cont_md)
+check("markdown: quebra simples de linha marca continuação", cont_md == {1} and len(paras_md) == 3)
+check("J04 'Em suma' seguido de linha de continuação não dispara",
+      "J04" not in {o["padrao"] for o in jm.analisar(paras_md, continua=cont_md)["ocorrencias"]})
+cont_2l = set()
+paras_2l, _ = jm.paragrafos_prosa_markdown(
+    "Introdução.\n\nA cláusula é nula. Em suma, a cobrança\né indevida.\n", continuacoes=cont_2l)
+check("J04 'Em suma' partido em duas linhas do markdown dispara",
+      "J04" in {o["padrao"] for o in jm.analisar(paras_2l, continua=cont_2l)["ocorrencias"]})
+cont_rot = set()
+paras_rot, _ = jm.paragrafos_prosa_markdown(
+    "Autor: João da Silva  \nRéu: Banco S.A.  \nValor da causa: R$ 10.000,00\n",
+    continuacoes=cont_rot)
+check("markdown: quebra explícita (dois espaços) não é continuação nem gera J02",
+      not cont_rot and "J02" not in ids_doc(*paras_rot))
+paras_lista, _ = jm.paragrafos_prosa_markdown("Pedidos:\n- a citação;\n- a condenação.\n")
+check("markdown: item de lista continua parágrafo próprio", len(paras_lista) == 3)
+check("J09 lista com '•' não dispara (marcador da lista compartilhada)", "J09" not in ids_doc(
+    "• Requer a citação.", "• Requer a intimação.", "• Requer a condenação."))
+paras_bolinha, _ = jm.paragrafos_prosa_markdown("Pedidos:\n• a citação;\n(a) a condenação.\n")
+check("markdown: item com '•' ou '(a)' continua parágrafo próprio", len(paras_bolinha) == 3)
+for fonte in ("Texto.\n\n---\nOutro texto.", "Texto.\n***\nOutro texto."):
+    paras_regua, _ = jm.paragrafos_prosa_markdown(fonte)
+    r_regua = jm.analisar(paras_regua)["por_padrao"]
+    check(f"markdown: régua colada ao texto fica separada ({fonte!r})",
+          len(paras_regua) == 3 and r_regua.get("J22") == 1 and "J01" not in r_regua)
+check("J04 'Em síntese, alega o autor' no relatório não dispara", "J04" not in ids_doc(
+    "I. Relatório", "Em síntese, alega o autor que contratou o empréstimo em 10/01/2025."))
+check("J04 'Em síntese, o autor alegou' (relato no passado) não dispara", "J04" not in ids_doc(
+    "I. Relatório", "Em síntese, o autor alegou que contratou o empréstimo em 10/01/2025."))
+check("J04 relato com sujeito longo ('o autor da ação alegou') não dispara", "J04" not in ids_doc(
+    "I. Relatório", "Em síntese, o autor da ação alegou que contratou o empréstimo em 10/01/2025."))
+check("J04 relato com sujeito muito longo não dispara", "J04" not in ids_doc(
+    "I. Relatório", "Em síntese, a parte autora, aposentada e correntista do banco réu desde 2010, "
+    "alega que os descontos são indevidos."))
+check("J04 'Em síntese, o réu afirmou' não dispara", "J04" not in ids_doc(
+    "Da contestação", "Em síntese, o réu afirmou que os descontos são devidos."))
+check("J04 'Em síntese, o réu sustenta' não dispara", "J04" not in ids_doc(
+    "Da contestação", "Em síntese, o réu sustenta que os descontos são devidos."))
+check("J04 'Em suma' no começo de parágrafo longo não dispara", "J04" not in ids_doc(
+    "Intro.", "Em suma, o contrato previa 48 parcelas. O banco descontou mais do que isso."))
+check("J04 'basta' no meio da frase não dispara", "J04" not in ids_doc(
+    base04, "A notificação de 13/08/2026 basta para constituir o réu em mora."))
 
 # ── J04 âncora repetida (escala de documento) ────────────────────────────────────────
 seis = [f"A notificação de 13/08/2026 foi recebida, fato {k}." for k in range(6)]
