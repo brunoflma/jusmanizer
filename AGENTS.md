@@ -47,8 +47,10 @@ Python puro. Não há etapa de build.
   workflow pela aba Actions (Run workflow).
 - **Notas do release.** Junto com a versão nova, reescreva `.github/release-notes.md` para o
   advogado: "## O que mudou" em itens curtos e "## Instalar". A primeira linha deve ser
-  `<!-- versão: X.Y.Z -->` com a versão nova. Sem essa linha, o release sai com a lista de PRs
-  gerada pelo GitHub.
+  `<!-- versão: X.Y.Z -->` com a versão nova. O validador reprova a versão nova sem notas
+  novas.
+- **Verificação do PR.** `.github/workflows/check.yml` roda em cada PR os testes do detector, o
+  validador, o build do site e os testes do site. O PR só vai para o merge com ela verde.
 - **Dependabot.** `.github/dependabot.yml` abre um PR por mês quando sai versão nova de uma
   Action dos workflows. As Actions ficam fixadas por SHA, com a versão em comentário.
 - **Descrição.** Os manifestos de plugin usam a primeira frase da descrição do SKILL.md.

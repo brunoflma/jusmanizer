@@ -15,7 +15,8 @@
   · nenhuma risca (travessão ou meia-risca) na prosa do SKILL.md e dos exemplos fora de linha de exemplo
     (que começa por `>`), de tabela (`|`), de frontmatter e de trecho em código;
   · manifestos com nome `jusmanizer`; o do Claude aponta skills ["./"], o do Cursor omite
-    `skills` para carregar o SKILL.md da raiz.
+    `skills` para carregar o SKILL.md da raiz;
+  · .github/release-notes.md começa por `<!-- versão: X.Y.Z -->` com a versão do SKILL.md.
 
 Exit 1 se algo divergir. Uso: python scripts/validate-package.py
 """
@@ -172,6 +173,17 @@ if not re.search(r"^name:\s*jusmanizer\s*$", yaml, re.M):
 for rel in ("LICENSE", "NOTICE", EXEMPLOS, "AGENTS.md", "agents/openai.yaml", "scripts/test_jusmanizer.py"):
     if not os.path.exists(os.path.join(RAIZ, rel)):
         falhas.append(f"arquivo obrigatório ausente: {rel}")
+
+# Notas do release
+NOTAS = ".github/release-notes.md"
+if os.path.exists(os.path.join(RAIZ, NOTAS)) and v_skill:
+    primeira = ler(NOTAS).split("\n", 1)[0].strip()
+    esperada = f"<!-- versão: {v_skill.group(1)} -->"
+    if primeira != esperada:
+        falhas.append(f"{NOTAS}: a primeira linha deve ser {esperada}; reescreva as notas "
+                      "para a versão nova")
+else:
+    falhas.append(f"arquivo obrigatório ausente: {NOTAS}")
 
 if falhas:
     print("FALHAS:\n  - " + "\n  - ".join(falhas))
