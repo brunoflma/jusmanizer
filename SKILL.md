@@ -750,6 +750,6 @@ python scripts/jusmanizer.py peca.md --ignorar-ancora NUMERO-DOS-AUTOS
 ## Fontes
 
 - [blader/humanizer](https://github.com/blader/humanizer), a base do catálogo, conferida até a
-  4.0.0.
+  4.0.0 e as mudanças seguintes até 19/11/2026.
 - Wikipedia, [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing),
   a fonte original dos padrões.

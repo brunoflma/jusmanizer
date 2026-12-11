@@ -266,6 +266,10 @@ python scripts/jusmanizer.py peca.md --ignorar-ancora 0000000-00.0000.0.00.0000
 
 O verificador não cobre todo o julgamento contextual da skill e não determina se um texto foi escrito por uma pessoa ou por IA.
 
+## Fontes
+
+O Jusmanizer é uma adaptação do [humanizer](https://github.com/blader/humanizer), projeto aberto que cataloga os sinais da escrita gerada por IA. A origem desses sinais é o guia [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), mantido por editores da Wikipedia. As regras foram ajustadas ao texto jurídico brasileiro, e as do grupo próprio da peça (transcrição, tratamento, formalidade, fórmula forense, fidelidade e referente) foram escritas para este projeto. A regra de nunca acrescentar fato é do Jusmanizer e prevalece sobre a fonte.
+
 ## Uso responsável e licença
 
 O Jusmanizer apoia a **revisão de estilo**. Não valida uma tese, não confirma a existência de julgados e não decide a estratégia de um caso. Também não serve para passar por detectores de IA: a revisão é feita para quem lê a peça, o juiz, o colega e o cliente. Confira o conteúdo, as fontes e os pedidos antes de usar a versão revisada.

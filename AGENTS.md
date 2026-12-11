@@ -53,6 +53,12 @@ Python puro. Não há etapa de build.
 - **Independência.** O Jusmanizer é projeto próprio e não cita nem descreve outro produto,
   plugin ou cliente: nem em arquivo, nem em comentário, nem em mensagem de commit, tag ou
   release. Calibração vem descrita pelo número medido, não pela origem do texto.
+- **Fonte da adaptação.** A exceção à regra acima é a fonte do catálogo: o humanizer
+  (`blader/humanizer`) e o guia "Signs of AI writing" da Wikipedia. Eles devem ficar
+  creditados em "Fontes" do SKILL.md, no README e no site. Ao conferir mudanças novas do
+  humanizer, atualize o "conferida até" do SKILL.md. Regra herdada que contraria o texto
+  jurídico não entra; o exemplo é a 4.0.0, que passou a permitir acrescentar fato, contra o
+  J31.
 - **Antes de publicar:** `python scripts/test_jusmanizer.py`, `python scripts/validate-package.py`,
   `npx skills add . --list` e `claude plugin validate .`.
 
