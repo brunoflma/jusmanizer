@@ -663,9 +663,6 @@ _BLOCOS_EXCLUIDOS = ("cita", "quote", "transcri", "ementa", "juris", "tabela")
 _RX_ITALICO_INTEGRAL = re.compile(r"^\*(?!\*)[^*].*[^*]\*$")
 
 
-_RX_ITEM_LISTA = re.compile(r"^(?:[-*+]\s|\d+[.)]\s|[a-z]\)\s)")
-
-
 def paragrafos_prosa_markdown(src):
     """(paragrafos, indices_de_titulo) da prosa autoral de um markdown."""
     paras, titulos = [], set()
@@ -702,6 +699,11 @@ def paragrafos_prosa_markdown(src):
         if s.startswith("#"):
             titulos.add(len(paras))
             paras.append(s.lstrip("#").strip())
+            anterior_prosa = False
+            continue
+        # Régua horizontal é elemento próprio (J22) e corta o parágrafo antes e depois.
+        if RX_REGUA.match(s):
+            paras.append(s)
             anterior_prosa = False
             continue
         # Quebra simples de linha não abre parágrafo novo no markdown. Item de lista abre.

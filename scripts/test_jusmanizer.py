@@ -294,6 +294,15 @@ check("J04 'Em suma' seguido de linha de continuação não dispara",
       "J04" not in ids_doc(*paras_md))
 paras_lista, _ = jm.paragrafos_prosa_markdown("Pedidos:\n- a citação;\n- a condenação.\n")
 check("markdown: item de lista continua parágrafo próprio", len(paras_lista) == 3)
+check("J09 lista com '•' não dispara (marcador da lista compartilhada)", "J09" not in ids_doc(
+    "• Requer a citação.", "• Requer a intimação.", "• Requer a condenação."))
+paras_bolinha, _ = jm.paragrafos_prosa_markdown("Pedidos:\n• a citação;\n(a) a condenação.\n")
+check("markdown: item com '•' ou '(a)' continua parágrafo próprio", len(paras_bolinha) == 3)
+for fonte in ("Texto.\n\n---\nOutro texto.", "Texto.\n***\nOutro texto."):
+    paras_regua, _ = jm.paragrafos_prosa_markdown(fonte)
+    r_regua = jm.analisar(paras_regua)["por_padrao"]
+    check(f"markdown: régua colada ao texto fica separada ({fonte!r})",
+          len(paras_regua) == 3 and r_regua.get("J22") == 1 and "J01" not in r_regua)
 check("J04 'Em síntese, alega o autor' no relatório não dispara", "J04" not in ids_doc(
     "I. Relatório", "Em síntese, alega o autor que contratou o empréstimo em 10/01/2025."))
 check("J04 'Em síntese, o réu sustenta' não dispara", "J04" not in ids_doc(
