@@ -287,11 +287,19 @@ check("J04 'Em suma,' no fecho do primeiro parágrafo dispara", "J04" in ids_doc
     "deve ser restituído."))
 check("J04 'Em suma,' que abre o documento não dispara", "J04" not in ids_doc(
     "Em suma, o réu deve restituir a diferença."))
+cont_md = set()
 paras_md, _ = jm.paragrafos_prosa_markdown(
-    "Introdução.\n\nEm suma, o contrato previa 48 parcelas.\nO banco descontou mais do que isso.\n")
-check("markdown: quebra simples de linha continua o parágrafo", len(paras_md) == 2)
+    "Introdução.\n\nEm suma, o contrato previa 48 parcelas.\nO banco descontou mais do que isso.\n",
+    continuacoes=cont_md)
+check("markdown: quebra simples de linha marca continuação", cont_md == {1} and len(paras_md) == 3)
 check("J04 'Em suma' seguido de linha de continuação não dispara",
-      "J04" not in ids_doc(*paras_md))
+      "J04" not in {o["padrao"] for o in jm.analisar(paras_md, continua=cont_md)["ocorrencias"]})
+cont_rot = set()
+paras_rot, _ = jm.paragrafos_prosa_markdown(
+    "Autor: João da Silva  \nRéu: Banco S.A.  \nValor da causa: R$ 10.000,00\n",
+    continuacoes=cont_rot)
+check("markdown: quebra explícita (dois espaços) não é continuação nem gera J02",
+      not cont_rot and "J02" not in ids_doc(*paras_rot))
 paras_lista, _ = jm.paragrafos_prosa_markdown("Pedidos:\n- a citação;\n- a condenação.\n")
 check("markdown: item de lista continua parágrafo próprio", len(paras_lista) == 3)
 check("J09 lista com '•' não dispara (marcador da lista compartilhada)", "J09" not in ids_doc(
@@ -305,6 +313,10 @@ for fonte in ("Texto.\n\n---\nOutro texto.", "Texto.\n***\nOutro texto."):
           len(paras_regua) == 3 and r_regua.get("J22") == 1 and "J01" not in r_regua)
 check("J04 'Em síntese, alega o autor' no relatório não dispara", "J04" not in ids_doc(
     "I. Relatório", "Em síntese, alega o autor que contratou o empréstimo em 10/01/2025."))
+check("J04 'Em síntese, o autor alegou' (relato no passado) não dispara", "J04" not in ids_doc(
+    "I. Relatório", "Em síntese, o autor alegou que contratou o empréstimo em 10/01/2025."))
+check("J04 'Em síntese, o réu afirmou' não dispara", "J04" not in ids_doc(
+    "Da contestação", "Em síntese, o réu afirmou que os descontos são devidos."))
 check("J04 'Em síntese, o réu sustenta' não dispara", "J04" not in ids_doc(
     "Da contestação", "Em síntese, o réu sustenta que os descontos são devidos."))
 check("J04 'Em suma' no começo de parágrafo longo não dispara", "J04" not in ids_doc(

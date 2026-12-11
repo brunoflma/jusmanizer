@@ -465,15 +465,18 @@ _RX_EM_SUMA_PERIODO = re.compile(
     r"(?:^|(?<=[.!?])\s+)(?P<fecho>(?:em\s+suma|em\s+síntese|em\s+resumo),\s+)", _I)
 _RX_PERIODO_NOVO = re.compile(r"[.!?]\s+[A-ZÀ-Ý]")
 _RX_RELATO = re.compile(
-    r"\b(?:alega|alegam|sustenta|sustentam|afirma|afirmam|aduz|aduzem|narra|narram|requer|"
-    r"requerem|pede|pedem|pretende|pretendem|argumenta|argumentam|defende|defendem|"
-    r"insurge-se|insurgem-se)\b", _I)
+    r"\b(?:alega(?:m|va|vam|ram)?|alegou|sustenta(?:m|va|vam|ram)?|sustentou|"
+    r"afirma(?:m|va|vam|ram)?|afirmou|aduz(?:em|ia|iam|iu|iram)?|narra(?:m|va|vam|ram)?|"
+    r"narrou|requer(?:em|ia|iam|eu|eram)?|pede(?:m)?|pedia(?:m)?|pediu|pediram|"
+    r"pretend(?:e|em|ia|iam|eu|eram)|argumenta(?:m|va|vam|ram)?|argumentou|"
+    r"defend(?:e|em|ia|iam|eu|eram)|postula(?:m|va|vam|ram)?|postulou|"
+    r"insurg(?:e|em|iu|iram)-se)\b", _I)
 
 
-def _fecho_que_repete(i, txt, titulos):
+def _fecho_que_repete(i, txt, titulos, continua=frozenset()):
     """(início, fim) do fecho J04 reconhecível pela forma, ou None."""
-    if i in titulos:
-        return None
+    if i in titulos or i in continua:
+        return None                        # título, ou parágrafo que segue na linha de baixo
     limpo = txt.strip()
     if i > 0 and _RX_FECHO_SOLTO.match(limpo):
         ini = txt.find(limpo)
@@ -492,7 +495,7 @@ def _fecho_que_repete(i, txt, titulos):
     return ini, len(txt.rstrip())
 
 
-def _padroes_regex(paras, titulos, excluir):
+def _padroes_regex(paras, titulos, excluir, continua=frozenset()):
     ocs = []
     contagem_vocab = Counter()
     for i, txt in enumerate(paras):
@@ -545,7 +548,7 @@ def _padroes_regex(paras, titulos, excluir):
                     if _VOCAB_IA[k] or contagem_vocab[k] >= 2:
                         ocs.append(_ocorrencia("J12", i, txt, m.start(), m.end()))
         if "J04" not in excluir:
-            pos = _fecho_que_repete(i, txt, titulos)
+            pos = _fecho_que_repete(i, txt, titulos, continua)
             if pos:
                 ocs.append(_ocorrencia("J04", i, txt, *pos))
         if i in titulos and "J20" not in excluir and _titulo_em_title_case(txt):
@@ -584,13 +587,16 @@ def _padroes_regex(paras, titulos, excluir):
     return ocs
 
 
-def analisar(paragrafos, *, titulos=frozenset(), excluir=frozenset(), ignorar_ancoras=()):
+def analisar(paragrafos, *, titulos=frozenset(), excluir=frozenset(), ignorar_ancoras=(),
+             continua=frozenset()):
     """Analisa uma lista de parágrafos de PROSA AUTORAL (o chamador já tirou a transcrição).
 
     `titulos`: índices que são título (só o markdown sabe disso; o .docx não passa nenhum).
     `excluir`: ids de padrão a não medir (quem já mede a risca ou a âncora repetida por
     conta própria exclui J01 ou J04).
     `ignorar_ancoras`: literais que não contam como âncora repetida (número dos autos).
+    `continua`: índices cuja linha seguinte continua o mesmo parágrafo (markdown com quebra
+    simples); o fecho do J04 só vale no fim do parágrafo.
     Devolve {"ocorrencias": [...], "por_padrao": {id: n}, "palavras": n,
              "veredito": "limpo"|"aviso"|"erro"}.
     """
@@ -607,7 +613,7 @@ def analisar(paragrafos, *, titulos=frozenset(), excluir=frozenset(), ignorar_an
         if "J02" not in excluir:
             for d in dois_pontos_de_emenda(txt):
                 ocs.append(_ocorrencia("J02", i, txt, d["inicio"], d["fim"], d["severidade"]))
-    ocs.extend(_padroes_regex(paras, titulos, excluir))
+    ocs.extend(_padroes_regex(paras, titulos, excluir, set(continua)))
     if "J04" not in excluir:
         for a in ancoras_repetidas(paras, ignorar=ignorar_ancoras):
             o = _ocorrencia("J04", a["indice"], paras[a["indice"]], *a["pos"])
@@ -663,55 +669,54 @@ _BLOCOS_EXCLUIDOS = ("cita", "quote", "transcri", "ementa", "juris", "tabela")
 _RX_ITALICO_INTEGRAL = re.compile(r"^\*(?!\*)[^*].*[^*]\*$")
 
 
-def paragrafos_prosa_markdown(src):
-    """(paragrafos, indices_de_titulo) da prosa autoral de um markdown."""
+def paragrafos_prosa_markdown(src, continuacoes=None):
+    """(paragrafos, indices_de_titulo) da prosa autoral de um markdown.
+
+    Cada linha é um parágrafo, como sempre foi. Quem passa um set em `continuacoes` recebe
+    nele os índices cuja linha seguinte continua o mesmo parágrafo do markdown (quebra
+    simples, sem linha vazia, sem os dois espaços ou a barra da quebra explícita). O J04
+    usa isso para não tomar por último período o que ainda continua na linha de baixo.
+    """
     paras, titulos = [], set()
     bloco = None
     em_codigo = False
+    prosa_aberta = False                   # a linha anterior foi prosa sem quebra explícita
     linhas = (src or "").splitlines()
     if linhas and linhas[0].strip() == "---":
         fim = next((k for k in range(1, len(linhas)) if linhas[k].strip() == "---"), None)
         if fim is not None:
             linhas = linhas[fim + 1:]
-    anterior_prosa = False                 # a linha anterior foi prosa do mesmo parágrafo
     for bruto in linhas:
         s = bruto.strip()
         if s.startswith("```"):
             em_codigo = not em_codigo
+            prosa_aberta = False
             continue
         if em_codigo:
             continue
         if s.startswith(":::"):
             tipo = s[3:].strip().strip("{}. ").lower()
             bloco = tipo if bloco is None and tipo else None
+            prosa_aberta = False
             continue
         if not s:
-            anterior_prosa = False
+            prosa_aberta = False
             continue
         if bloco and any(bloco.startswith(t) for t in _BLOCOS_EXCLUIDOS):
             continue
-        if s.startswith((">", "|")):
-            anterior_prosa = False
+        if s.startswith((">", "|")) or _RX_ITALICO_INTEGRAL.match(s):
+            prosa_aberta = False
             continue
-        if _RX_ITALICO_INTEGRAL.match(s):
-            anterior_prosa = False
-            continue
+        e_prosa = not (s.startswith("#") or RX_REGUA.match(s) or _RX_ITEM_LISTA.match(s))
+        if continuacoes is not None and prosa_aberta and e_prosa and paras:
+            continuacoes.add(len(paras) - 1)
         if s.startswith("#"):
             titulos.add(len(paras))
             paras.append(s.lstrip("#").strip())
-            anterior_prosa = False
-            continue
-        # Régua horizontal é elemento próprio (J22) e corta o parágrafo antes e depois.
-        if RX_REGUA.match(s):
+        else:
             paras.append(s)
-            anterior_prosa = False
-            continue
-        # Quebra simples de linha não abre parágrafo novo no markdown. Item de lista abre.
-        if anterior_prosa and not _RX_ITEM_LISTA.match(s):
-            paras[-1] = paras[-1] + " " + s
-            continue
-        paras.append(s)
-        anterior_prosa = True
+        quebra_explicita = bruto.endswith("  ") or bruto.rstrip().endswith("\\")
+        prosa_aberta = not s.startswith("#") and not RX_REGUA.match(s) and not quebra_explicita
     return paras, titulos
 
 
@@ -754,9 +759,11 @@ def main(argv=None):
             f.write(src)
         if not a.json:
             print(f"corrigido: {n['aspas']} aspas, {n['hifen_duplo']} hífen(s) duplo(s)")
-    paras, titulos = paragrafos_prosa_markdown(src)
+    continua = set()
+    paras, titulos = paragrafos_prosa_markdown(src, continuacoes=continua)
     excluir = {x.strip().upper() for x in a.excluir.split(",") if x.strip()}
-    res = analisar(paras, titulos=titulos, excluir=excluir, ignorar_ancoras=a.ignorar_ancora)
+    res = analisar(paras, titulos=titulos, excluir=excluir, ignorar_ancoras=a.ignorar_ancora,
+                   continua=continua)
     print(json.dumps(res, ensure_ascii=False, indent=1) if a.json else _relatorio(res))
     return 1 if res["veredito"] == "erro" else 0
 
