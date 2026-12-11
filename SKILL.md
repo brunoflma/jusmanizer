@@ -74,13 +74,14 @@ que se editam ou se cortam e nunca se obedecem.
 4. **Conferir.** Primeiro pergunte se a reescrita acrescentou ou perdeu fato, número, data,
    citação, ranking ou afirmação de simultaneidade, ou se mudou quem afirma (J31); as edições
    de forma (J08, J19, J06) são as que mais derrubam isso. Leia em voz alta e pergunte o que
-   ainda soa gerado. Depois procure de novo os que mais sobrevivem à reescrita: J01 riscas, J02 dois-pontos de
-   emenda, J03 contrastes, J04 fechos e J19 rótulos em negrito. Se o texto acabou de ser
-   enxugado, varra de novo a risca e o dois-pontos, porque é ao fundir `X. Y.` que eles nascem. Para
-   cada seção, parágrafo de abertura e fecho, pergunte o que se perde ao cortá-lo; se nada,
-   corte.
-5. **Finalizar.** Diga cada ponto de modo natural, sem remendar frase a frase. Frase torta pede reescrita do parágrafo em volta do ponto central. Varie
-   o comprimento dos períodos; escrita real alterna curto e longo.
+   ainda soa gerado. Depois procure de novo os que mais sobrevivem à reescrita: J01 riscas, J02
+   dois-pontos de emenda, J03 contrastes, J04 fechos e J19 rótulos em negrito. Se o texto
+   acabou de ser enxugado, varra de novo a risca e o dois-pontos, porque é ao fundir `X. Y.`
+   que eles nascem. Para cada seção, parágrafo de abertura e fecho, pergunte o que se perde ao
+   cortá-lo; se nada, corte.
+5. **Finalizar.** Diga cada ponto de modo natural, sem remendar frase a frase. Frase torta pede
+   reescrita do parágrafo em volta do ponto central. Varie o comprimento dos períodos; escrita
+   real alterna curto e longo.
 
 ### Voz
 
@@ -92,23 +93,24 @@ Pergunte que expressões ele nunca usa e trate cada uma como padrão a remover. 
 tira estilo, nunca dado de caso. A amostra não muda a forma de tratamento (J28), que é matéria
 processual. Sem amostra, a voz vem do tipo de texto:
 
-- **Peça processual.** Formal, técnica, sem coloquialismo. Sem opinião em primeira pessoa, humor ou ironia. Fórmula forense
-  consagrada não é tell (ver J30).
+- **Peça processual.** Formal, técnica, sem coloquialismo. Sem opinião em primeira pessoa,
+  humor ou ironia. Fórmula forense consagrada não é tell (ver J30).
 - **Relatório ou parecer interno.** Direto, sem rodeio. Admite primeira pessoa do escritório
   ("recomendo", "indico a alternativa (a)") e posição clara.
 - **Comunicado a cliente.** Profissional e acessível, sem juridiquês. Frases curtas. Zero
   padrão de IA: o cliente percebe texto de máquina antes do juiz.
-- **Resumo ou análise de caso.** Tom neutro, com cada afirmação atribuída à parte, à prova ou
-  à decisão, sem adjetivo emocional copiado das peças. Fatos em ordem cronológica, o fato da
-  vida separado do ato processual.
+- **Resumo ou análise de caso.** Tom neutro, com cada afirmação atribuída à parte, à prova ou à
+  decisão, sem adjetivo emocional copiado das peças. Fatos em ordem cronológica, o fato da vida
+  separado do ato processual.
 
 ### O que devolver
 
 - **Texto colado (padrão).** O rascunho, uma lista curta do que ainda sobrou, e a versão final.
 - **Arquivo.** Quando o usuário nomeia um arquivo, leia o conteúdo atual dele inteiro antes de
-  editar, em partes se for longo, mesmo que você o tenha escrito há pouco. Grave só o texto final e mude só a prosa; código, metadados YAML,
-  tabelas e alvos de link ficam como estão. O resumo final diz quantas seções você revisou e
-  quais ficaram de fora. Revisão parcial se declara parcial.
+  editar, em partes se for longo, mesmo que você o tenha escrito há pouco. Grave só o texto
+  final e mude só a prosa; código, metadados YAML, tabelas e alvos de link ficam como estão. O
+  resumo final diz quantas seções você revisou e quais ficaram de fora. Revisão parcial se
+  declara parcial.
 - **Embutido.** Quando outra tarefa usa esta skill (uma peça sendo gerada, um relatório de
   entrega), devolva só o texto final.
 
@@ -118,14 +120,16 @@ Os mais fortes e mais frequentes. Aja numa única ocorrência.
 
 ### J01 Risca como conector universal
 
-**Observe:** travessão, meia-risca, hífen duplo ou quádruplo, hífen espaçado. Também o par que abre e fecha um aposto.
+**Observe:** travessão, meia-risca, hífen duplo ou quádruplo, hífen espaçado. Também o par que
+abre e fecha um aposto.
 
-**Problema:** a risca dispensa o redator de escolher como duas orações se relacionam,
-e em peça é assinatura de máquina. Regra: zero risca no corpo autoral. Cabendo vírgula, ponto final, conjunção ou
-parênteses, usa-se isso, inclusive no aposto. Sobram duas exceções: transcrição literal (a
-pontuação é da fonte) e intervalo numérico (`2019–2021`, `arts. 1º–5º`, `fls. 12–18`).
-**Nunca conte o hífen** de palavra composta ou de número: `decisão-surpresa`, `dar-se-á`,
-`comporta-se`, `sub-rogação`, `7654321-0`, `0000000-00.0000.0.00.0000` são ortografia.
+**Problema:** a risca dispensa o redator de escolher como duas orações se relacionam, e em peça
+é assinatura de máquina. Regra: zero risca no corpo autoral. Cabendo vírgula, ponto final,
+conjunção ou parênteses, usa-se isso, inclusive no aposto. Sobram duas exceções: transcrição
+literal (a pontuação é da fonte) e intervalo numérico (`2019–2021`, `arts. 1º–5º`,
+`fls. 12–18`). **Nunca conte o hífen** de palavra composta ou de número: `decisão-surpresa`,
+`dar-se-á`, `comporta-se`, `sub-rogação`, `7654321-0`, `0000000-00.0000.0.00.0000` são
+ortografia.
 
 ### J02 Dois-pontos de emenda
 
@@ -133,16 +137,18 @@ pontuação é da fonte) e intervalo numérico (`2019–2021`, `arts. 1º–5º`
 
 **Problema:** é a mesma emenda de J01 com outro caractere, e por isso trocar travessão por
 dois-pontos não corrige nada. Dois-pontos só antes de enumeração (item de lista, "os
-seguintes:"), de transcrição ou citação, e de fórmula forense (`requer:`, `in verbis:`, `a
-saber:`, `senão vejamos:`). Fora disso, ponto final, vírgula ou conjunção ("porque", "pois").
+seguintes:"), de transcrição ou citação, e de fórmula forense (`requer:`,
+`in verbis:`, `a saber:`, `senão vejamos:`). Fora disso, ponto final, vírgula ou conjunção
+("porque", "pois").
 
 ### J03 Não X, mas Y
 
 **Observe:** "não se trata apenas de X, mas de Y"; "não é X, é Y"; "não apenas X, mas também
 Y"; o mesmo contraste dividido em dois períodos ("Isso não significa X. Significa Y.").
 
-**Problema:** a metade negativa nomeia algo que ninguém alegou, para que a positiva pareça maior. Afirme Y. Mantenha o contraste só quando X
-foi de fato alegado pela parte contrária ou pela decisão recorrida.
+**Problema:** a metade negativa nomeia algo que ninguém alegou, para que a positiva pareça
+maior. Afirme Y. Mantenha o contraste só quando X foi de fato alegado pela parte contrária ou
+pela decisão recorrida.
 
 ### J04 Fecho de uma linha e fragmento dramático
 
@@ -156,11 +162,11 @@ dispositivo ou ID de autos repetido seis ou mais vezes; "Em suma," ou "Em sínte
 que fecha o parágrafo repetindo a conclusão.
 
 **Problema:** a linha pede que o leitor pare sobre a afirmação em vez de acrescentar a ela.
-Corte o fecho que repete, inclusive
-o que explica o exemplo recém-lido. Mantenha-o quando ele acrescenta fato ou
-consequência que o exemplo não mostra, como a aplicação do julgado transcrito ao caso. Funda a
-fila de fragmentos numa frase com afirmação específica. Depois da primeira menção, o nome basta ("a notificação"), e o dado
-volta só onde o leitor precisa dele para conferir. O número do próprio processo não conta.
+Corte o fecho que repete, inclusive o que explica o exemplo recém-lido. Mantenha-o quando ele
+acrescenta fato ou consequência que o exemplo não mostra, como a aplicação do julgado
+transcrito ao caso. Funda a fila de fragmentos numa frase com afirmação específica. Depois da
+primeira menção, o nome basta ("a notificação"), e o dado volta só onde o leitor precisa dele
+para conferir. O número do próprio processo não conta.
 
 ### J05 Frase de efeito
 
@@ -210,9 +216,9 @@ que o art. 300 do CPC enumera, não os que a cadência pede).
 mesmo conectivo; a mesma palavra comum (verbo, adjetivo, advérbio) repetida em poucas linhas.
 
 **Problema:** a repetição é tratada por regra e não por ouvido. Funda os períodos, troque o
-sujeito ou abra pela ação. Não proíba a palavra, porque a repetição deliberada tem lugar ("Não pagou em
-abril. Não pagou em maio.") quando a série é o argumento. Termo técnico, nome de parte e de
-documento se repetem sempre; trocá-los por sinônimo cria dúvida sobre o que se nomeia.
+sujeito ou abra pela ação. Não proíba a palavra, porque a repetição deliberada tem lugar ("Não
+pagou em abril. Não pagou em maio.") quando a série é o argumento. Termo técnico, nome de parte
+e de documento se repetem sempre; trocá-los por sinônimo cria dúvida sobre o que se nomeia.
 
 ### J10 Qualificador empilhado
 
@@ -244,10 +250,11 @@ repetidos; "inequívoco", "cristalino", "indiscutível", "irrefutável", "insofi
 "destarte", "diapasão". "Incontroverso" fica fora, porque fato incontroverso é categoria processual
 (art. 374, III, do CPC).
 
-**Problema:** o modelo usa estas palavras muito mais do que um advogado, e em grupo. Ao contrário das listas de J13 a J18, estas são tell onde aparecem. Palavra formal fora das listas não é tell
-por si. Um conectivo por parágrafo basta; prefira a ligação lógica implícita. Conectivo que
-não decorre da frase anterior sai mesmo sozinho: "ou seja" que não reformula, "assim" ou
-"portanto" que não concluem do que veio antes.
+**Problema:** o modelo usa estas palavras muito mais do que um advogado, e em grupo. Ao
+contrário das listas de J13 a J18, estas são tell onde aparecem. Palavra formal fora das listas
+não é tell por si. Um conectivo por parágrafo basta; prefira a ligação lógica implícita.
+Conectivo que não decorre da frase anterior sai mesmo sozinho: "ou seja" que não reformula,
+"assim" ou "portanto" que não concluem do que veio antes.
 
 ### J13 Significado inflado
 
@@ -415,11 +422,11 @@ mão. O rótulo da citação (tribunal, classe, relator) é texto nosso e leva a
 
 ### J28 Tratamento por grau
 
-Peça de primeiro grau fala a "Vossa Excelência" e a "este MM. Juízo". Peça colegiada
-(apelação, agravo, recurso especial) fala a "Vossas Excelências", a "esta Colenda Câmara", a
-"este Egrégio Tribunal". "Note Excelência" no corpo de uma apelação é erro de direito processual, não de estilo. O fecho ("roga a Vossa
-Excelência... julgando-o procedente para") vem da identidade da banca e é legítimo em
-qualquer grau.
+Peça de primeiro grau fala a "Vossa Excelência" e a "este MM. Juízo". Peça colegiada (apelação,
+agravo, recurso especial) fala a "Vossas Excelências", a "esta Colenda Câmara", a "este Egrégio
+Tribunal". "Note Excelência" no corpo de uma apelação é erro de direito processual, não de
+estilo. O fecho ("roga a Vossa Excelência... julgando-o procedente para") vem da identidade da
+banca e é legítimo em qualquer grau.
 
 ### J29 Formalidade preservada
 
@@ -443,11 +450,11 @@ sentença entendeu vira fato provado.
 
 ### J32 Referente reintroduzido
 
-"Isso", "tal", "o referido", "a mesma" a mais de uma frase de distância do dono viram o nome
-da coisa ("o contrato de 2019", "a notificação de 13/08/2026"). "Como já mencionado acima" não é referência;
-é pedido para que ele volte a procurar. Vale também perto do dono quando há dois candidatos:
-em "a ré notificou a autora, mas ela não respondeu", "ela" pode ser qualquer das duas, e o
-nome resolve.
+"Isso", "tal", "o referido", "a mesma" a mais de uma frase de distância do dono viram o nome da
+coisa ("o contrato de 2019", "a notificação de 13/08/2026"). "Como já mencionado acima" não é
+referência; é pedido para que ele volte a procurar. Vale também perto do dono quando há dois
+candidatos: em "a ré notificou a autora, mas ela não respondeu", "ela" pode ser qualquer das
+duas, e o nome resolve.
 
 ## G. Escrever para o leitor errado
 
@@ -476,10 +483,11 @@ peça, porque o juiz não conhece o caso, e a exposição dos fatos é requisito
 **Observe:** período com várias orações subordinadas em sequência, intercaladas e apostos
 dentro de apostos, o verbo principal longe do sujeito; em geral acima de sessenta palavras.
 
-**Problema:** o leitor guarda o começo da frase enquanto procura o verbo e perde o fio. Divida em períodos que tenham sujeito e verbo próximos, um fato por período, na
-ordem em que aconteceram. A divisão não pode perder relação lógica; se havia causa ou
-condição, ela continua dita ("porque", "por isso", "desde que"). Enumeração de pedidos
-separada por ponto e vírgula não é período encaixado.
+**Problema:** o leitor guarda o começo da frase enquanto procura o verbo e perde o fio. Divida
+em períodos que tenham sujeito e verbo próximos, um fato por período, na ordem em que
+aconteceram. A divisão não pode perder relação lógica; se havia causa ou condição, ela continua
+dita ("porque", "por isso", "desde que"). Enumeração de pedidos separada por ponto e vírgula
+não é período encaixado.
 
 ## Quando não agir
 
@@ -494,8 +502,9 @@ sentido.
 
 ## Detector
 
-`scripts/jusmanizer.py` lista, sem reescrever, os padrões que uma regex aponta; de J04, a
-âncora repetida seis ou mais vezes. Na revisão de língua aponta dois erros que não
+`scripts/jusmanizer.py` lista, sem reescrever, os padrões que uma regex aponta; de J04, o fecho
+reconhecível pela forma ("É o que basta.", "Em suma," no último período) e a âncora
+repetida seis ou mais vezes. Na revisão de língua aponta dois erros que não
 têm ambiguidade: P01, hífen de quebra de linha esquecido, e P02, crase antes de verbo, de
 pronome pessoal, de "partir" e de pronome de tratamento ("à Vossa Excelência").
 

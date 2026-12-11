@@ -267,6 +267,30 @@ for frase in ("A partir de agora, e à partir de amanhã.", "Requer à Vossa Exc
 check("P02 crase legítima não dispara", "P02" not in ids(
     "Entregou à autora e à mulher dele; foi à audiência às 14h."))
 
+# ── J04 fecho que repete (pela forma) ────────────────────────────────────────────────
+def ids_doc(*paras):
+    """Padrões acusados num documento de vários parágrafos."""
+    return {o["padrao"] for o in jm.analisar(list(paras))["ocorrencias"]}
+
+
+base04 = "O réu não pagou nenhuma das parcelas de abril a agosto de 2026 (Doc. 04)."
+check("J04 'É o que basta.' em parágrafo próprio é aviso", "J04" in ids_doc(base04, "É o que basta."))
+check("J04 'Em suma,' no último período do parágrafo dispara", "J04" in ids_doc(
+    "Intro.", "A cláusula é nula. O valor deve ser restituído. Em suma, a cláusula é nula e o "
+    "valor deve ser restituído."))
+check("J04 'Em suma,' em parágrafo próprio de fecho dispara", "J04" in ids_doc(
+    base04, "Em suma, a cobrança é indevida e o banco deve restituir a diferença."))
+check("J04 'Em suma,' com abreviatura de artigo no fecho dispara", "J04" in ids_doc(
+    base04, "Em suma, o banco deve restituir em dobro (art. 42, parágrafo único, do CDC)."))
+check("J04 'Em síntese, alega o autor' no relatório não dispara", "J04" not in ids_doc(
+    "I. Relatório", "Em síntese, alega o autor que contratou o empréstimo em 10/01/2025."))
+check("J04 'Em síntese, o réu sustenta' não dispara", "J04" not in ids_doc(
+    "Da contestação", "Em síntese, o réu sustenta que os descontos são devidos."))
+check("J04 'Em suma' no começo de parágrafo longo não dispara", "J04" not in ids_doc(
+    "Intro.", "Em suma, o contrato previa 48 parcelas. O banco descontou mais do que isso."))
+check("J04 'basta' no meio da frase não dispara", "J04" not in ids_doc(
+    base04, "A notificação de 13/08/2026 basta para constituir o réu em mora."))
+
 # ── J04 âncora repetida (escala de documento) ────────────────────────────────────────
 seis = [f"A notificação de 13/08/2026 foi recebida, fato {k}." for k in range(6)]
 r04 = jm.analisar(seis)

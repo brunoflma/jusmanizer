@@ -147,8 +147,9 @@ def dois_pontos_de_emenda(texto):
 # ── CATÁLOGO ──────────────────────────────────────────────────────────────────────────
 # Só os padrões que o detector cobre. A numeração é a do catálogo completo (SKILL.md); os que
 # faltam aqui (J07, J11, J14, J19, J26, J27, J28,
-# J29..J33) são do redator ou de outro gate, não de regex. De J04 o detector mede só a
-# escala de documento: a âncora (valor, data, dispositivo, ID) repetida à exaustão. `severidade` é a padrão; J06 sobe
+# J29..J33) são do redator ou de outro gate, não de regex. De J04 o detector mede o fecho
+# que se reconhece pela forma ("É o que basta."; "Em suma," que fecha o parágrafo) e a escala
+# de documento: a âncora (valor, data, dispositivo, ID) repetida à exaustão. `severidade` é a padrão; J06 sobe
 # para erro em série (ver _padroes_regex).
 PADROES = {
     "J01": {"nome": "risca como conector universal", "grupo": "A", "severidade": "erro",
@@ -161,9 +162,10 @@ PADROES = {
     "J03": {"nome": "não X, mas Y", "grupo": "A", "severidade": "erro",
             "remedio": "afirmar Y sem a negação; o contraste só fica quando X é alegação da "
                        "parte contrária ou da decisão recorrida"},
-    "J04": {"nome": "âncora repetida", "grupo": "A", "severidade": "aviso",
-            "remedio": "depois da primeira menção o nome basta ('a notificação'); o dado volta "
-                       "só onde o leitor precisa dele para conferir"},
+    "J04": {"nome": "fecho que repete e âncora repetida", "grupo": "A", "severidade": "aviso",
+            "remedio": "cortar o fecho que só repete o parágrafo; depois da primeira menção o "
+                       "nome basta ('a notificação'), e o dado volta só onde o leitor precisa "
+                       "dele para conferir"},
     "J05": {"nome": "frase de efeito", "grupo": "A", "severidade": "erro",
             "remedio": "dizer o ponto concreto, com fato e dispositivo, sem a fórmula"},
     "J06": {"nome": "preâmbulo encenado", "grupo": "A", "severidade": "aviso",
@@ -454,6 +456,40 @@ def _ocorrencia(padrao, indice, texto, ini, fim, severidade=None):
             "remedio": p["remedio"]}
 
 
+# J04 pela forma: o fecho de uma linha que só pede pausa, e o "Em suma," que abre o último
+# período do parágrafo. "Em síntese, alega o autor" abre o resumo das alegações e fica.
+_RX_FECHO_SOLTO = re.compile(
+    r"^(?:é\s+o\s+que\s+basta|nada\s+mais\s+(?:é\s+preciso|precisa\s+ser)\s+dito|"
+    r"nada\s+mais\s+é\s+preciso\s+dizer|essa\s+distinção\s+é\s+decisiva)[.!]?$", _I)
+_RX_EM_SUMA_PERIODO = re.compile(
+    r"(?:^|(?<=[.!?])\s+)(?P<fecho>(?:em\s+suma|em\s+síntese|em\s+resumo),\s+)", _I)
+_RX_PERIODO_NOVO = re.compile(r"[.!?]\s+[A-ZÀ-Ý]")
+_RX_RELATO = re.compile(
+    r"\b(?:alega|alegam|sustenta|sustentam|afirma|afirmam|aduz|aduzem|narra|narram|requer|"
+    r"requerem|pede|pedem|pretende|pretendem|argumenta|argumentam|defende|defendem|"
+    r"insurge-se|insurgem-se)\b", _I)
+
+
+def _fecho_que_repete(i, txt, titulos):
+    """(início, fim) do fecho J04 reconhecível pela forma, ou None."""
+    if i in titulos or i == 0:
+        return None
+    limpo = txt.strip()
+    if _RX_FECHO_SOLTO.match(limpo):
+        ini = txt.find(limpo)
+        return ini, ini + len(limpo)
+    # O último "Em suma," que abre período, sem período novo depois dele. Abreviatura
+    # ("art. 42", "Doc. 05") não abre período: depois dela não vem maiúscula de frase nova.
+    inicios = list(_RX_EM_SUMA_PERIODO.finditer(txt))
+    if not inicios:
+        return None
+    ini = inicios[-1].start("fecho")
+    resto = txt[ini:]
+    if _RX_PERIODO_NOVO.search(resto) or _RX_RELATO.search(" ".join(resto.split()[:6])):
+        return None
+    return ini, len(txt.rstrip())
+
+
 def _padroes_regex(paras, titulos, excluir):
     ocs = []
     contagem_vocab = Counter()
@@ -506,6 +542,10 @@ def _padroes_regex(paras, titulos, excluir):
                     contagem_vocab[k] += 1
                     if _VOCAB_IA[k] or contagem_vocab[k] >= 2:
                         ocs.append(_ocorrencia("J12", i, txt, m.start(), m.end()))
+        if "J04" not in excluir:
+            pos = _fecho_que_repete(i, txt, titulos)
+            if pos:
+                ocs.append(_ocorrencia("J04", i, txt, *pos))
         if i in titulos and "J20" not in excluir and _titulo_em_title_case(txt):
             ocs.append(_ocorrencia("J20", i, txt, 0, len(txt)))
         if i in titulos and "J25" not in excluir and i + 1 < len(paras):

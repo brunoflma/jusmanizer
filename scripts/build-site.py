@@ -40,7 +40,10 @@ def standalone_skill():
         raise ValueError("SKILL.md must point once to referencias/exemplos.md")
     body = examples.split("\n## ", 1)[1]
     body = re.sub(r"(?m)^## (J\d{2} )", r"### \1", "## " + body)
-    return skill.rstrip("\n") + "\n\n## Exemplos do catálogo\n\n" + body
+    section = "## Exemplos do catálogo\n\n" + body.rstrip("\n") + "\n\n"
+    if skill.count("\n## Fontes\n") != 1:
+        raise ValueError("SKILL.md must end with one '## Fontes' section")
+    return skill.replace("\n## Fontes\n", "\n" + section + "## Fontes\n")
 
 
 def validate_examples(metadata):

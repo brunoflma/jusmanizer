@@ -67,6 +67,11 @@ Python puro. Não há etapa de build.
   humanizer, atualize o "conferida até" do SKILL.md. Regra herdada que contraria o texto
   jurídico não entra; o exemplo é a 4.0.0, que passou a permitir acrescentar fato, contra o
   J31.
+- **Próxima conferência da fonte.** A última foi até o commit `a32f244` do humanizer, de
+  19/11/2026. Clone o repositório e leia o que veio depois, com
+  `git log --since=2026-11-19 -- SKILL.md scripts/` e o `CHANGELOG.md`. Para cada mudança,
+  diga se já está coberta, se entra adaptada ao texto jurídico ou se não serve. Depois troque
+  aqui o commit e a data, e no SKILL.md o "conferida até".
 - **Antes de publicar:** `python scripts/test_jusmanizer.py`, `python scripts/validate-package.py`,
   `npx skills add . --list` e `claude plugin validate .`.
 

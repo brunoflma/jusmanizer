@@ -60,6 +60,7 @@ class SiteTests(unittest.TestCase):
         examples = (BUILDER.ROOT / "referencias/exemplos.md").read_text(encoding="utf-8")
         self.assertNotIn("referencias/exemplos.md", single)
         self.assertIn("## Exemplos do catálogo", single)
+        self.assertLess(single.index("## Exemplos do catálogo"), single.index("## Fontes"))
         for rule_id, name in re.findall(r"^## (J\d{2}) (.+)$", examples, re.M):
             self.assertIn(f"### {rule_id} {name}", single)
         for line in examples.splitlines():
