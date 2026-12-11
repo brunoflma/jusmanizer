@@ -473,6 +473,16 @@ _RX_RELATO = re.compile(
     r"insurg(?:e|em|iu|iram)-se)\b", _I)
 
 
+def _oracao_de_abertura(periodo):
+    """O trecho do período até o primeiro "que" (onde o relato introduz a alegação), ou as 15
+    primeiras palavras. O verbo de relato fica aí, qualquer que seja o tamanho do sujeito."""
+    palavras = periodo.split()[:15]
+    for k, palavra in enumerate(palavras):
+        if palavra.lower().strip(",;") == "que":
+            return " ".join(palavras[:k])
+    return " ".join(palavras)
+
+
 def _fecho_que_repete(i, txt, titulos):
     """(início, fim) do fecho J04 reconhecível pela forma, ou None."""
     if i in titulos:
@@ -490,7 +500,7 @@ def _fecho_que_repete(i, txt, titulos):
     if i == 0 and ini == 0:
         return None                        # abertura do documento, não fecho
     resto = txt[ini:]
-    if _RX_PERIODO_NOVO.search(resto) or _RX_RELATO.search(" ".join(resto.split()[:6])):
+    if _RX_PERIODO_NOVO.search(resto) or _RX_RELATO.search(_oracao_de_abertura(resto)):
         return None
     return ini, len(txt.rstrip())
 

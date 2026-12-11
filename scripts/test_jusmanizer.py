@@ -320,6 +320,11 @@ check("J04 'Em síntese, alega o autor' no relatório não dispara", "J04" not i
     "I. Relatório", "Em síntese, alega o autor que contratou o empréstimo em 10/01/2025."))
 check("J04 'Em síntese, o autor alegou' (relato no passado) não dispara", "J04" not in ids_doc(
     "I. Relatório", "Em síntese, o autor alegou que contratou o empréstimo em 10/01/2025."))
+check("J04 relato com sujeito longo ('o autor da ação alegou') não dispara", "J04" not in ids_doc(
+    "I. Relatório", "Em síntese, o autor da ação alegou que contratou o empréstimo em 10/01/2025."))
+check("J04 relato com sujeito muito longo não dispara", "J04" not in ids_doc(
+    "I. Relatório", "Em síntese, a parte autora, aposentada e correntista do banco réu desde 2010, "
+    "alega que os descontos são indevidos."))
 check("J04 'Em síntese, o réu afirmou' não dispara", "J04" not in ids_doc(
     "Da contestação", "Em síntese, o réu afirmou que os descontos são devidos."))
 check("J04 'Em síntese, o réu sustenta' não dispara", "J04" not in ids_doc(
