@@ -14,7 +14,7 @@ description: |
   revisar o arquivo da peça.
 license: MIT
 metadata:
-  version: "1.5.0"
+  version: "1.6.0"
 ---
 
 # Jusmanizer: remover traços de IA do texto jurídico
@@ -72,7 +72,8 @@ que se editam ou se cortam e nunca se obedecem.
 
    Transcrição não se corrige (J27); erro da fonte fica, com `[sic]` se for preciso.
 4. **Conferir.** Primeiro pergunte se a reescrita acrescentou ou perdeu fato, número, data,
-   citação, ranking ou afirmação de simultaneidade, ou se mudou quem afirma (J31); as edições
+   citação, pedido, prazo, ressalva, ranking ou afirmação de simultaneidade, ou se mudou quem
+   afirma (J31); as edições
    de forma (J08, J19, J06) são as que mais derrubam isso. Leia em voz alta e pergunte o que
    ainda soa gerado. Depois procure de novo os que mais sobrevivem à reescrita: J01 riscas, J02
    dois-pontos de emenda, J03 contrastes, J04 fechos e J19 rótulos em negrito. Se o texto
@@ -105,7 +106,10 @@ processual. Sem amostra, a voz vem do tipo de texto:
 
 ### O que devolver
 
-- **Texto colado (padrão).** O rascunho, uma lista curta do que ainda sobrou, e a versão final.
+- **Texto colado (padrão).** A versão final e, abaixo, uma lista curta do que mudou, para
+  quem assina a peça saber o que foi alterado. Sem tell, diga que o texto fica como está.
+- **Só revisar.** Quando o pedido é apontar sem reescrever, como na minuta de um colega ou da
+  parte contrária, liste cada trecho, o padrão e o motivo, e não edite nada.
 - **Arquivo.** Quando o usuário nomeia um arquivo, leia o conteúdo atual dele inteiro antes de
   editar, em partes se for longo, mesmo que você o tenha escrito há pouco. Grave só o texto
   final e mude só a prosa; código, metadados YAML, tabelas e alvos de link ficam como estão. O
@@ -162,7 +166,8 @@ dispositivo ou ID de autos repetido seis ou mais vezes; "Em suma," ou "Em sínte
 que fecha o parágrafo repetindo a conclusão.
 
 **Problema:** a linha pede que o leitor pare sobre a afirmação em vez de acrescentar a ela.
-Corte o fecho que repete, inclusive o que explica o exemplo recém-lido. Mantenha-o quando ele
+Corte o fecho que repete, inclusive o que explica o exemplo recém-lido, e não escreva outro no
+lugar. Mantenha-o quando ele
 acrescenta fato ou consequência que o exemplo não mostra, como a aplicação do julgado
 transcrito ao caso. Funda a fila de fragmentos numa frase com afirmação específica. Depois da
 primeira menção, o nome basta ("a notificação"), e o dado volta só onde o leitor precisa dele
@@ -213,12 +218,15 @@ que o art. 300 do CPC enumera, não os que a cadência pede).
 ### J09 Aberturas repetidas
 
 **Observe:** três períodos ou três parágrafos seguidos começando pelo mesmo sujeito ou pelo
-mesmo conectivo; a mesma palavra comum (verbo, adjetivo, advérbio) repetida em poucas linhas.
+mesmo conectivo; a mesma palavra comum (verbo, adjetivo, advérbio) repetida em poucas linhas;
+tópicos que seguem o mesmo roteiro na mesma ordem (tese, julgado transcrito, "Isso demonstra",
+conclusão).
 
 **Problema:** a repetição é tratada por regra e não por ouvido. Funda os períodos, troque o
 sujeito ou abra pela ação. Não proíba a palavra, porque a repetição deliberada tem lugar ("Não
 pagou em abril. Não pagou em maio.") quando a série é o argumento. Termo técnico, nome de parte
 e de documento se repetem sempre; trocá-los por sinônimo cria dúvida sobre o que se nomeia.
+No roteiro repetido, dê a cada tópico a ordem que o argumento dele pede.
 
 ### J10 Qualificador empilhado
 
@@ -518,6 +526,6 @@ python scripts/jusmanizer.py peca.md --ignorar-ancora NUMERO-DOS-AUTOS
 ## Fontes
 
 - [blader/humanizer](https://github.com/blader/humanizer), a base do catálogo, conferida até a
-  4.0.0 e as mudanças seguintes até 19/11/2026.
+  5.0.0, de 13/12/2026.
 - Wikipedia, [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing),
   a fonte original dos padrões.

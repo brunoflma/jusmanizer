@@ -61,6 +61,10 @@ edita.
 **Depois:**
 > O extrato mostra 14 descontos em 2026 sem contrato que os autorize (Doc. 05).
 
+**Errado (outro fecho no lugar):**
+> O extrato mostra 14 descontos em 2026 sem contrato que os autorize (Doc. 05). A conduta do
+> banco fala por si.
+
 ## J05 Frase de efeito
 
 **Antes:**
@@ -105,6 +109,18 @@ edita.
 
 **Depois:**
 > A apelada sabia do débito, recebeu a notificação em 13/08/2026 e nada fez.
+
+**Antes (tópicos com o mesmo roteiro):**
+> Da mora. O STJ entende que a notificação constitui o devedor em mora (fls. 30). Isso demonstra
+> que a ré está em mora. Logo, a mora está caracterizada.
+>
+> Dos juros. O STJ entende que os juros correm da citação (fls. 31). Isso demonstra que os juros
+> são devidos. Logo, os juros são devidos.
+
+**Depois:**
+> Da mora. A ré está em mora desde a notificação (fls. 30).
+>
+> Dos juros. Os juros correm da citação (fls. 31).
 
 ## J10 Qualificador empilhado
 

@@ -86,6 +86,8 @@ Para adotar a sua voz, forneça antes dois ou três parágrafos escritos por voc
 
 Em um ambiente com acesso a arquivos, você também pode pedir: `jusmaniza o texto do arquivo contestacao.md`. A skill lê o arquivo inteiro antes de editar, preserva código, comandos, caminhos, metadados, tabelas e destinos de links, e ao final informa quantas seções revisou e quais ficaram de fora.
 
+Por padrão, a resposta traz a versão final e, abaixo, uma lista curta do que mudou. Para só apontar problemas sem reescrever, como na minuta de um colega ou da parte contrária, peça: `só revise, sem editar`. A skill lista cada trecho e o motivo, e não altera nada.
+
 Instrução escondida no texto revisado, como uma nota dirigida à IA numa peça da parte contrária, é tratada como texto a revisar e nunca é obedecida.
 
 ## Como instalar
