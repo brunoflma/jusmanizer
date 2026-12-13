@@ -152,7 +152,7 @@ pi install git:github.com/brunoflma/jusmanizer
 | J01 | Risca usada como conector universal, preservando hífens, transcrições e intervalos numéricos. |
 | J02 | Dois-pontos emendando orações, em vez de introduzir lista, citação ou fórmula forense. |
 | J03 | Contraste “não X, mas Y” sem uma oposição real a enfrentar. |
-| J04 | Fecho solto ou fragmento dramático que apenas repete o ponto anterior ou explica o exemplo que o leitor acabou de ver; a mesma ideia ou o mesmo “Diante do exposto, requer” ao fim de cada tópico; o mesmo valor, data ou artigo repetido à exaustão. |
+| J04 | Fecho solto ou fragmento dramático que apenas repete o ponto anterior ou explica o exemplo que o leitor acabou de ver; a mesma ideia ou o mesmo “Diante do exposto, requer” ao fim de cada tópico; o mesmo valor, data ou artigo repetido à exaustão. O fecho cortado não ganha outro no lugar. |
 | J05 | Frase de efeito no lugar de uma informação concreta, como “busca a tutela do Poder Judiciário”. |
 | J06 | Preâmbulos em série, como “cumpre esclarecer”, “insta salientar”, “vale dizer” e “por fim, e não menos importante”. |
 | J07 | Resposta a uma objeção que ninguém apresentou. |
@@ -165,7 +165,7 @@ pi install git:github.com/brunoflma/jusmanizer
 | Padrão | O que observar |
 | :--- | :--- |
 | J08 | Três qualidades ou exemplos usados por reflexo. |
-| J09 | Períodos ou parágrafos seguidos com a mesma abertura, e a mesma palavra comum repetida em poucas linhas. Termo técnico e nome de parte se repetem, sem sinônimo. |
+| J09 | Períodos ou parágrafos seguidos com a mesma abertura, a mesma palavra comum repetida em poucas linhas, e tópicos que seguem o mesmo roteiro na mesma ordem. Termo técnico e nome de parte se repetem, sem sinônimo. |
 | J10 | Qualificadores empilhados que enfraquecem a afirmação. |
 | J11 | Voz passiva sem sujeito, quando cabe voz ativa sem alterar a atribuição. |
 
