@@ -182,7 +182,9 @@ function renderRules(metadata) {
     const title = document.createElement("strong");
     title.textContent = group.name;
     const range = document.createElement("small");
-    range.textContent = `${group.rules[0].id} a ${group.rules.at(-1).id}`;
+    const first = group.rules[0].id;
+    const last = group.rules.at(-1).id;
+    range.textContent = first === last ? first : `${first} a ${last}`;
     label.append(title, range);
     summary.append(letter, label);
     const list = document.createElement("ul");
