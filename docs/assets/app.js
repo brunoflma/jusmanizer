@@ -137,12 +137,12 @@ const ruleDescriptions = {
   J01: "Risca como ligação automática entre frases. Hífens, intervalos e transcrições exigem tratamento próprio.",
   J02: "Dois-pontos emendando orações, em vez de introduzir uma lista, citação ou fórmula forense.",
   J03: "Contraste entre X e Y sem uma oposição real a enfrentar no texto.",
-  J04: "Fecho isolado, ideia repetida ou o mesmo pedido ao fim de cada tópico.",
+  J04: "Fecho isolado, ideia repetida ou o mesmo pedido ao fim de cada tópico, sem outro fecho no lugar.",
   J05: "Frases de efeito no lugar de informações específicas, como busca a tutela do Poder Judiciário.",
   J06: "Preâmbulos repetidos, como cumpre esclarecer, insta salientar e vale dizer.",
   J07: "Resposta a uma objeção que ninguém apresentou.",
   J08: "Três qualidades ou exemplos usados por reflexo, sem necessidade do argumento.",
-  J09: "Períodos ou parágrafos que começam da mesma forma, e eco de palavra comum.",
+  J09: "Períodos ou parágrafos que começam da mesma forma, eco de palavra comum e tópicos com o mesmo roteiro.",
   J10: "Qualificadores empilhados que deixam a afirmação imprecisa.",
   J11: "Voz passiva sem sujeito, quando a ativa cabe sem alterar a atribuição.",
   J12: "Vocabulário de IA repetido no jargão jurídico.",
@@ -182,7 +182,9 @@ function renderRules(metadata) {
     const title = document.createElement("strong");
     title.textContent = group.name;
     const range = document.createElement("small");
-    range.textContent = `${group.rules[0].id} a ${group.rules.at(-1).id}`;
+    const first = group.rules[0].id;
+    const last = group.rules.at(-1).id;
+    range.textContent = first === last ? first : `${first} a ${last}`;
     label.append(title, range);
     summary.append(letter, label);
     const list = document.createElement("ul");
