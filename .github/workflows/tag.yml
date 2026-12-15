@@ -34,6 +34,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Verify the package
         run: |
           python3 scripts/test_jusmanizer.py
@@ -50,6 +51,7 @@ jobs:
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
       - name: Create the tag if it does not exist
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
@@ -60,7 +62,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" -m "Jusmanizer $VERSION" "$GITHUB_SHA"
-          git push origin "refs/tags/$TAG"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push origin "refs/tags/$TAG"
           echo "Created $TAG at $GITHUB_SHA."
       - name: Create the release if it does not exist
         env:
