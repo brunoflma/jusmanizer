@@ -68,6 +68,7 @@ Python puro. Não há etapa de build.
 - **Risca na prosa.** O SKILL.md e os exemplos não podem ter travessão nem meia-risca fora de linha de
   exemplo (`>`), de tabela ou de trecho em código. O validador reprova.
 - **Revisão de língua.** O detector marca com P (P01, P02) só o erro de língua sem ambiguidade; esses códigos não são padrões do catálogo e não ganham número J. Concordância e regência ficam com o redator.
+- **Vetos pessoais.** O detector marca com V01 a expressão que o advogado lista no arquivo passado por `--vetos`. V01 não é padrão do catálogo e não ganha número J. A busca casa a expressão inteira, sem diferenciar maiúscula; a transcrição fica de fora como nos demais padrões.
 - **Detector.** Todo padrão detectado tem teste positivo e teste negativo (o caso legítimo que
   NÃO deve disparar). Hífen ortográfico, intervalo numérico, fórmula forense antes de
   dois-pontos e transcrição são os falsos positivos que mais custam em peça; mantenha os

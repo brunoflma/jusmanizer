@@ -14,7 +14,7 @@ description: |
   revisar o arquivo da peça.
 license: MIT
 metadata:
-  version: "1.6.0"
+  version: "1.7.0"
 ---
 
 # Jusmanizer: remover traços de IA do texto jurídico
@@ -90,7 +90,10 @@ Se o advogado der uma amostra da escrita dele, leia primeiro e case comprimento 
 escolha de palavra, pontuação, aberturas e transições. A amostra prevalece sobre o catálogo,
 inclusive sobre J01: se ela usa travessão, mantenha a mesma taxa. A amostra boa é do próprio
 advogado, sem revisão de terceiro, e de tipos diferentes (inicial, recurso, contestação).
-Pergunte que expressões ele nunca usa e trate cada uma como padrão a remover. Da amostra se
+Pergunte que expressões ele nunca usa e trate cada uma como padrão a remover. Se ele tiver um
+arquivo de vetos (uma expressão por linha), passe-o ao detector com `--vetos`; cada
+ocorrência volta como V01. Correção dele do tipo "eu não escrevo isso" vira linha nova no
+arquivo, quando ele pedir. Da amostra se
 tira estilo, nunca dado de caso. A amostra não muda a forma de tratamento (J28), que é matéria
 processual. Sem amostra, a voz vem do tipo de texto:
 
@@ -220,13 +223,15 @@ que o art. 300 do CPC enumera, não os que a cadência pede).
 **Observe:** três períodos ou três parágrafos seguidos começando pelo mesmo sujeito ou pelo
 mesmo conectivo; a mesma palavra comum (verbo, adjetivo, advérbio) repetida em poucas linhas;
 tópicos que seguem o mesmo roteiro na mesma ordem (tese, julgado transcrito, "Isso demonstra",
-conclusão).
+conclusão); três parágrafos seguidos abertos em escada ("Primeiramente", "Em segundo lugar",
+"Por fim") quando os pontos não têm ordem entre si.
 
 **Problema:** a repetição é tratada por regra e não por ouvido. Funda os períodos, troque o
 sujeito ou abra pela ação. Não proíba a palavra, porque a repetição deliberada tem lugar ("Não
 pagou em abril. Não pagou em maio.") quando a série é o argumento. Termo técnico, nome de parte
 e de documento se repetem sempre; trocá-los por sinônimo cria dúvida sobre o que se nomeia.
-No roteiro repetido, dê a cada tópico a ordem que o argumento dele pede.
+No roteiro repetido, dê a cada tópico a ordem que o argumento dele pede. Na escada, abra cada
+parágrafo pelo assunto; a ordem fica quando é cronológica ou de prejudicialidade.
 
 ### J10 Qualificador empilhado
 
@@ -298,13 +303,16 @@ profundidade. Corte ou converta em afirmação com fundamento próprio. Ligá-lo
 tribunais têm decidido", "é cediço", "é consabido", "segundo os especialistas", sem autor,
 obra e página ou tribunal, número e data. Também a afirmação sobre o estado da jurisprudência:
 "é pacífico", "jurisprudência uníssona", "consolidada", "assente", "entendimento
-consolidado", "matéria pacificada", "não há divergência", "todos os tribunais".
+consolidado", "matéria pacificada", "não há divergência", "todos os tribunais". E o adjetivo
+que faz as vezes da fonte: "renomado doutrinador", "abalizada doutrina", "brilhante decisão".
 
 **Problema:** uma autoridade sem nome sustenta a afirmação. Na peça, a fonte vai
 identificada e conferida na fonte oficial. Quando o original ou o advogado dá a
 fonte, use-a. Sem fonte confirmada, a afirmação não entra. O estado da jurisprudência é fato
 que o juiz confere em um clique. "Matéria pacificada" pede precedente qualificado (tema,
 súmula) ou pesquisa que a sustente, e um julgado isolado não sustenta "todos os tribunais".
+Com a fonte nomeada, o elogio sai e fica o nome. O tratamento ao juízo e ao colega ("douto
+juízo", "ilustre patrono") é fórmula (J30).
 
 ### J17 Evasão de cópula
 
@@ -514,13 +522,15 @@ sentido.
 reconhecível pela forma ("É o que basta.", "Em suma," no último período) e a âncora
 repetida seis ou mais vezes. Na revisão de língua aponta dois erros que não
 têm ambiguidade: P01, hífen de quebra de linha esquecido, e P02, crase antes de verbo, de
-pronome pessoal, de "partir" e de pronome de tratamento ("à Vossa Excelência").
+pronome pessoal, de "partir" e de pronome de tratamento ("à Vossa Excelência"). Com
+`--vetos`, aponta como V01 as expressões que o advogado veta; transcrição fica de fora.
 
 ```
 python scripts/jusmanizer.py peca.md                 # relatório; exit 1 se houver erro
 python scripts/jusmanizer.py peca.md --corrigir-seguro   # aspas retas e hífen duplo normalizado
 python scripts/jusmanizer.py peca.md --excluir J12,J16   # ignorar padrões
 python scripts/jusmanizer.py peca.md --ignorar-ancora NUMERO-DOS-AUTOS
+python scripts/jusmanizer.py peca.md --vetos vetos.txt   # expressões que o advogado não usa
 ```
 
 ## Fontes

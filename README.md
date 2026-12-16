@@ -165,7 +165,7 @@ pi install git:github.com/brunoflma/jusmanizer
 | Padrão | O que observar |
 | :--- | :--- |
 | J08 | Três qualidades ou exemplos usados por reflexo. |
-| J09 | Períodos ou parágrafos seguidos com a mesma abertura, a mesma palavra comum repetida em poucas linhas, e tópicos que seguem o mesmo roteiro na mesma ordem. Termo técnico e nome de parte se repetem, sem sinônimo. |
+| J09 | Períodos ou parágrafos seguidos com a mesma abertura, a mesma palavra comum repetida em poucas linhas, tópicos que seguem o mesmo roteiro na mesma ordem e parágrafos em escada (“Primeiramente”, “Em segundo lugar”, “Por fim”) sem ordem real. Termo técnico e nome de parte se repetem, sem sinônimo. |
 | J10 | Qualificadores empilhados que enfraquecem a afirmação. |
 | J11 | Voz passiva sem sujeito, quando cabe voz ativa sem alterar a atribuição. |
 
@@ -180,7 +180,7 @@ pi install git:github.com/brunoflma/jusmanizer
 | J13 | Importância inflada por expressões e adjetivos genéricos (“exorbitantes”, “eterna devedora”, “ciclo vicioso”). |
 | J14 | Relações vagas, sem dizer qual é o vínculo entre pessoas ou fatos. |
 | J15 | Gerúndio de fechamento que aparenta explicar, mas não acrescenta informação. |
-| J16 | Atribuição vaga à doutrina ou à jurisprudência, sem fonte identificada, e afirmação sobre o estado da jurisprudência (“matéria pacificada”, “todos os tribunais”) que a pesquisa não sustenta. |
+| J16 | Atribuição vaga à doutrina ou à jurisprudência, sem fonte identificada, o adjetivo no lugar da fonte (“renomado doutrinador”, “brilhante decisão”) e afirmação sobre o estado da jurisprudência (“matéria pacificada”, “todos os tribunais”) que a pesquisa não sustenta. |
 | J17 | Rodeios desnecessários no lugar do verbo ser. |
 | J18 | Conclusão genérica ou certeza declarada (“é certo que”, “indubitavelmente”), sem explicitar a consequência já sustentada pelo texto. |
 
@@ -264,6 +264,21 @@ O verificador também aponta parágrafo do corpo aberto por número, período co
 
 ```text
 python scripts/jusmanizer.py peca.md --ignorar-ancora 0000000-00.0000.0.00.0000
+```
+
+Cada advogado tem as expressões que nunca usa. Basta listá-las num arquivo de texto, uma por linha, e informá-lo ao verificador. Linhas que começam por `#` são comentário. Cada ocorrência aparece como V01, fora das citações transcritas:
+
+```text
+python scripts/jusmanizer.py peca.md --vetos vetos.txt
+```
+
+Exemplo de `vetos.txt`:
+
+```text
+# expressões que não uso
+outrossim
+mormente
+por conseguinte
 ```
 
 O verificador não cobre todo o julgamento contextual da skill e não determina se um texto foi escrito por uma pessoa ou por IA.

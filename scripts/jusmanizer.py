@@ -19,6 +19,7 @@ Uso como CLI:
   python jusmanizer.py peca.md                # relatório legível, exit 1 se houver erro
   python jusmanizer.py peca.md --json         # a mesma análise em JSON
   python jusmanizer.py peca.md --corrigir-seguro   # aspas retas e `--` normalizado, depois analisa
+  python jusmanizer.py peca.md --vetos vetos.txt   # também as expressões que o advogado veta
 
 CALIBRAÇÃO (medida em 07/09/2026)
 ---------------------------------
@@ -40,7 +41,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-VERSAO = "1.6.0"
+VERSAO = "1.7.0"
 
 # ── RISCA (J01) ───────────────────────────────────────────────────────────────────────
 # Quatro formas do mesmo tique. Ordem das alternativas importa: a classe Unicode primeiro, o
@@ -220,6 +221,10 @@ PADROES = {
     "P02": {"nome": "crase indevida", "grupo": "língua", "severidade": "erro",
             "remedio": "sem crase antes de verbo, de pronome pessoal ou demonstrativo, de "
                        "'partir' e de pronome de tratamento (a Vossa Excelência)"},
+    # Veto pessoal: expressão que o próprio advogado nunca usa, lida do arquivo de vetos dele.
+    # Não é padrão do catálogo, por isso o prefixo V.
+    "V01": {"nome": "veto pessoal", "grupo": "voz", "severidade": "erro",
+            "remedio": "o advogado não usa esta expressão; reescrever na voz dele"},
 }
 
 _I = re.I | re.U
@@ -277,7 +282,10 @@ _RX = {
         r"uniforme|tranquila)|entendimento\s+(?:é\s+)?(?:pacífico|consolidado|assente)|"
         r"(?:matéria|tese|questão)\s+(?:já\s+)?(?:se\s+encontra\s+)?pacificada|"
         r"não\s+há\s+divergência|orientação\s+(?:jurisprudencial\s+)?uniforme|"
-        r"todos\s+os\s+tribunais)", _I),
+        r"todos\s+os\s+tribunais|"
+        # Adjetivo que faz as vezes da fonte: a autoridade é elogiada em vez de nomeada.
+        r"(?:renomad|festejad|abalizad|consagrad)[oa]s?\s+(?:doutrinador|jurista|autor|doutrina)|"
+        r"brilhantes?\s+(?:decisão|decisões|acórdãos?|votos?|julgados?|lição|lições))", _I),
     "J17": re.compile(
         r"\b(?:serve\s+como|atua\s+como|(?:se\s+)?apresenta(?:-se)?\s+como|configura-se\s+como|"
         r"consubstancia(?:-se)?|funciona\s+como|(?:se\s+)?revela(?:-se)?\s+como|"
@@ -374,6 +382,12 @@ def ancoras_repetidas(paragrafos, limite=LIMITE_ANCORA, ignorar=()):
 LIMITE_PERIODO = 60
 _RX_PERIODO = re.compile(r"(?<=[.!?;])\s+")
 _RX_ITEM_LISTA = re.compile(r"^\s*(?:[a-zA-Z]\)|\(?[a-zA-Z0-9]{1,3}\)|\d+[.)]|[-*•])\s")
+
+# J09 em escada: três parágrafos seguidos abertos por marcador de ordem ("Primeiramente",
+# "Em segundo lugar", "Por fim"). Dois não bastam; item de lista fica fora.
+_RX_ESCADA = re.compile(
+    r"^(?:primeiramente|inicialmente|em\s+(?:primeiro|segundo|terceiro|quarto|quinto|"
+    r"último)\s+lugar|por\s+(?:fim|último)|finalmente)\b", _I)
 
 # J16 só dispara quando a frase NÃO traz fonte identificável.
 _RX_FONTE = re.compile(
@@ -594,6 +608,16 @@ def _padroes_regex(paras, titulos, excluir, continua=frozenset()):
                 k += 3
             else:
                 k += 1
+        k = 0
+        while k + 2 < len(paras):
+            trio = [paras[j] for j in range(k, k + 3)]
+            if all(j not in titulos and not _RX_ITEM_LISTA.match(paras[j])
+                   and _RX_ESCADA.match(paras[j]) for j in range(k, k + 3)):
+                m = _RX_ESCADA.match(trio[0])
+                ocs.append(_ocorrencia("J09", k, trio[0], 0, m.end()))
+                k += 3
+            else:
+                k += 1
     if "J19" not in excluir:
         for k in paragrafos_numerados(paras, titulos):
             m = _RX_PARAGRAFO_NUMERADO.match(paras[k].lstrip("*"))
@@ -606,8 +630,32 @@ def _padroes_regex(paras, titulos, excluir, continua=frozenset()):
     return ocs
 
 
+# ── VETOS PESSOAIS (V01) ──────────────────────────────────────────────────────────────
+# Arquivo de texto do advogado: uma expressão por linha; linha vazia e linha que começa por
+# `#` ficam de fora. A busca ignora maiúscula e aceita qualquer espaço entre as palavras, mas
+# só casa a expressão inteira: o veto "ademais" não acusa "demais".
+def carregar_vetos(caminho):
+    """Lista de expressões vetadas, na ordem do arquivo, sem repetição."""
+    with open(caminho, encoding="utf-8") as f:
+        linhas = [ln.strip() for ln in f]
+    vistos, vetos = set(), []
+    for ln in linhas:
+        if ln and not ln.startswith("#") and ln.lower() not in vistos:
+            vistos.add(ln.lower())
+            vetos.append(ln)
+    return vetos
+
+
+def _rx_vetos(vetos):
+    partes = [r"\s+".join(re.escape(w) for w in v.split()) for v in vetos if v.split()]
+    if not partes:
+        return None
+    partes.sort(key=len, reverse=True)       # a expressão mais longa ganha da que ela contém
+    return re.compile(r"(?<!\w)(?:" + "|".join(partes) + r")(?!\w)", _I)
+
+
 def analisar(paragrafos, *, titulos=frozenset(), excluir=frozenset(), ignorar_ancoras=(),
-             continua=frozenset()):
+             continua=frozenset(), vetos=()):
     """Analisa uma lista de parágrafos de PROSA AUTORAL (o chamador já tirou a transcrição).
 
     `titulos`: índices que são título (só o markdown sabe disso; o .docx não passa nenhum).
@@ -616,6 +664,7 @@ def analisar(paragrafos, *, titulos=frozenset(), excluir=frozenset(), ignorar_an
     `ignorar_ancoras`: literais que não contam como âncora repetida (número dos autos).
     `continua`: índices cuja linha seguinte continua o mesmo parágrafo (markdown com quebra
     simples); o fecho do J04 só vale no fim do parágrafo.
+    `vetos`: expressões que o advogado nunca usa (ver carregar_vetos); cada ocorrência é V01.
     Devolve {"ocorrencias": [...], "por_padrao": {id: n}, "palavras": n,
              "veredito": "limpo"|"aviso"|"erro"}.
     """
@@ -633,6 +682,11 @@ def analisar(paragrafos, *, titulos=frozenset(), excluir=frozenset(), ignorar_an
             for d in dois_pontos_de_emenda(txt):
                 ocs.append(_ocorrencia("J02", i, txt, d["inicio"], d["fim"], d["severidade"]))
     ocs.extend(_padroes_regex(paras, titulos, excluir, set(continua)))
+    rx_vetos = None if "V01" in excluir else _rx_vetos(vetos)
+    if rx_vetos:
+        for i, txt in enumerate(paras):
+            for m in rx_vetos.finditer(txt):
+                ocs.append(_ocorrencia("V01", i, txt, m.start(), m.end()))
     if "J04" not in excluir:
         for a in ancoras_repetidas(paras, ignorar=ignorar_ancoras):
             o = _ocorrencia("J04", a["indice"], paras[a["indice"]], *a["pos"])
@@ -769,7 +823,15 @@ def main(argv=None):
     ap.add_argument("--ignorar-ancora", action="append", default=[],
                     help="literal que não conta como âncora repetida (ex.: número dos autos); "
                          "pode repetir")
+    ap.add_argument("--vetos", metavar="ARQUIVO",
+                    help="arquivo com as expressões que o advogado nunca usa, uma por linha")
     a = ap.parse_args(argv)
+    vetos = []
+    if a.vetos:
+        try:
+            vetos = carregar_vetos(a.vetos)
+        except OSError as e:
+            ap.error(f"não foi possível ler o arquivo de vetos: {e}")
     with open(a.arquivo, encoding="utf-8") as f:
         src = f.read()
     if a.corrigir_seguro:
@@ -782,7 +844,7 @@ def main(argv=None):
     paras, titulos = paragrafos_prosa_markdown(src, continuacoes=continua)
     excluir = {x.strip().upper() for x in a.excluir.split(",") if x.strip()}
     res = analisar(paras, titulos=titulos, excluir=excluir, ignorar_ancoras=a.ignorar_ancora,
-                   continua=continua)
+                   continua=continua, vetos=vetos)
     print(json.dumps(res, ensure_ascii=False, indent=1) if a.json else _relatorio(res))
     return 1 if res["veredito"] == "erro" else 0
 

@@ -389,6 +389,56 @@ check("md: tabela excluída", not any("coluna" in p for p in paras))
 check("md: itálico integral excluído", not any("itálico" in p for p in paras))
 check("md: ordem preservada", paras[-1] == "Último parágrafo.")
 
+# ── J09 EM ESCADA ─────────────────────────────────────────────────────────────────────
+escada = jm.analisar(["Primeiramente, o contrato venceu em 13/08/2026.",
+                      "Em segundo lugar, não houve notificação.",
+                      "Por fim, a multa supera o débito."])
+check("J09 escada de três parágrafos dispara", any(
+    o["padrao"] == "J09" and o["trecho"] == "Primeiramente" for o in escada["ocorrencias"]))
+check("J09 escada de dois parágrafos não dispara", "J09" not in jm.analisar(
+    ["Primeiramente, o contrato venceu.", "Por fim, a multa supera o débito."])["por_padrao"])
+check("J09 escada em itens de lista não dispara", "J09" not in jm.analisar(
+    ["a) primeiramente, a citação;", "b) em segundo lugar, a perícia;",
+     "c) por fim, a procedência."])["por_padrao"])
+check("J09 'por fim' no meio do parágrafo não conta", "J09" not in jm.analisar(
+    ["Primeiramente, o contrato venceu.", "Em segundo lugar, não houve notificação.",
+     "A multa, por fim, supera o débito."])["por_padrao"])
+
+# ── J16 ADJETIVO NO LUGAR DA FONTE ────────────────────────────────────────────────────
+check("J16 renomado doutrinador sem nome", "J16" in ids(
+    "Como ensina renomado doutrinador, o prazo é decadencial."))
+check("J16 brilhante decisão sem fonte", "J16" in ids(
+    "A brilhante decisão reconheceu o direito do autor."))
+check("J16 adjetivo com fonte na frase não dispara", "J16" not in ids(
+    "A brilhante decisão do STJ no REsp 1.234.567 reconheceu o direito."))
+check("J16 'fórmula consagrada' não dispara", "J16" not in ids(
+    "A fórmula consagrada fecha a peça."))
+
+# ── V01 VETOS PESSOAIS ────────────────────────────────────────────────────────────────
+vetos = ["outrossim", "por conseguinte", "data venia"]
+def ids_v(texto):
+    return [o for o in jm.analisar([texto], vetos=vetos)["ocorrencias"] if o["padrao"] == "V01"]
+check("V01 veto de uma palavra", len(ids_v("Outrossim, o réu foi citado.")) == 1)
+check("V01 veto de várias palavras com espaço irregular",
+      len(ids_v("Por   conseguinte, a ação procede.")) == 1)
+check("V01 veto conta cada ocorrência", len(ids_v(
+    "Outrossim, o réu foi citado. Outrossim, não contestou.")) == 2)
+check("V01 veto é erro", ids_v("Outrossim, o réu foi citado.")[0]["severidade"] == "erro")
+check("V01 não casa dentro de outra palavra", ids_v(
+    "Os demais pedidos e a conseguinte perda.") == [] and jm.analisar(
+    ["Os demais pedidos seguem."], vetos=["ademais"])["por_padrao"].get("V01") is None)
+check("V01 sem vetos não dispara", "V01" not in ids("Outrossim, o réu foi citado."))
+check("V01 pode ser excluído", "V01" not in jm.analisar(
+    ["Outrossim, o réu foi citado."], vetos=vetos, excluir={"V01"})["por_padrao"])
+paras_v, _ = jm.paragrafos_prosa_markdown("> Outrossim, disse o acórdão.\n\nO réu foi citado.\n")
+check("V01 transcrição não dispara", "V01" not in jm.analisar(paras_v, vetos=vetos)["por_padrao"])
+with tempfile.TemporaryDirectory() as d:
+    arq_v = os.path.join(d, "vetos.txt")
+    with open(arq_v, "w", encoding="utf-8") as f:
+        f.write("# expressões que não uso\noutrossim\n\n  Por conseguinte  \nOUTROSSIM\n")
+    check("V01 carregar_vetos ignora comentário, vazio e repetição",
+          jm.carregar_vetos(arq_v) == ["outrossim", "Por conseguinte"])
+
 # ── CLI ───────────────────────────────────────────────────────────────────────────────
 with tempfile.TemporaryDirectory() as d:
     arq = os.path.join(d, "peca.md")
@@ -412,6 +462,19 @@ with tempfile.TemporaryDirectory() as d:
     with open(arq, encoding="utf-8") as f:
         check("CLI --corrigir-seguro reescreve o arquivo", f.read() == 'Ele disse "sim".\n')
     check("CLI: limpo sai 0", rc == 0)
+    vet = os.path.join(d, "vetos.txt")
+    with open(vet, "w", encoding="utf-8") as f:
+        f.write("outrossim\n")
+    with open(arq, "w", encoding="utf-8") as f:
+        f.write("Outrossim, o réu foi citado.\n")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = jm.main([arq, "--vetos", vet])
+    check("CLI --vetos acusa V01 e sai 1", rc == 1 and "V01" in buf.getvalue())
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = jm.main([arq])
+    check("CLI sem --vetos não acusa V01", rc == 0 and "V01" not in buf.getvalue())
 
 print(f"\n{passes} PASS · {len(falhas)} FAIL")
 if falhas:
