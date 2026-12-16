@@ -1,12 +1,9 @@
-<!-- versão: 1.6.0 -->
+<!-- versão: 1.7.0 -->
 ## O que mudou
 
-- **Resposta mais curta.** O texto colado volta com a versão final e, abaixo, uma lista curta do que mudou. O rascunho intermediário saiu.
-- **Modo "só revisar".** Peça `só revise, sem editar` para apontar os trechos e o motivo sem alterar nada, como na minuta de um colega ou da parte contrária.
-- **Fecho cortado não volta com outra roupa.** Ao cortar a frase que só repete a lição (J04), a revisão não escreve outra moral no lugar.
-- **Tópicos com o mesmo roteiro.** O J09 passa a vigiar tópicos que seguem a mesma sequência (tese, julgado transcrito, "Isso demonstra", conclusão) e dá a cada um a ordem que o argumento pede.
-- **Conferência final mais rigorosa.** Antes de entregar, a revisão confere também se nenhum pedido, prazo ou ressalva se perdeu.
-- **Fonte atualizada.** O catálogo está conferido até a versão 5.0.0 do humanizer, de 13/12/2026.
+- **Suas expressões vetadas.** Liste num arquivo de texto as expressões que você nunca usa, uma por linha, e rode `python scripts/jusmanizer.py peca.md --vetos vetos.txt`. Cada ocorrência aparece como V01. Citações transcritas ficam de fora.
+- **Parágrafos em escada.** O J09 passa a apontar três parágrafos seguidos abertos por "Primeiramente", "Em segundo lugar" e "Por fim" quando os pontos não têm ordem entre si.
+- **Elogio no lugar da fonte.** O J16 passa a apontar "renomado doutrinador", "abalizada doutrina" e "brilhante decisão" sem autor ou julgado identificado. "Douto juízo" e "ilustre patrono" continuam sendo fórmula de tratamento.
 
 ## Instalar
 
