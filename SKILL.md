@@ -536,6 +536,6 @@ python scripts/jusmanizer.py peca.md --vetos vetos.txt   # expressões que o adv
 ## Fontes
 
 - [blader/humanizer](https://github.com/blader/humanizer), a base do catálogo, conferida até a
-  5.0.0, de 13/12/2026.
+  5.0.2, de 20/12/2026.
 - Wikipedia, [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing),
   a fonte original dos padrões.
