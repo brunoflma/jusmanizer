@@ -73,6 +73,8 @@ Python puro. Não há etapa de build.
   NÃO deve disparar). Hífen ortográfico, intervalo numérico, fórmula forense antes de
   dois-pontos e transcrição são os falsos positivos que mais custam em peça; mantenha os
   testes deles.
+- **Teste cego de alarme falso.** Rode-o ao criar padrão detectado ou ao ampliar uma regex. O
+  roteiro está em "Teste cego de alarme falso", abaixo.
 - **Independência.** O Jusmanizer é projeto próprio e não cita nem descreve outro produto,
   plugin ou cliente: nem em arquivo, nem em comentário, nem em mensagem de commit, tag ou
   release. Calibração vem descrita pelo número medido, não pela origem do texto.
@@ -82,13 +84,48 @@ Python puro. Não há etapa de build.
   humanizer, atualize o "conferida até" do SKILL.md. Regra herdada que contraria o texto
   jurídico não entra; o exemplo é a 4.0.0, que passou a permitir acrescentar fato, contra o
   J31.
-- **Próxima conferência da fonte.** A última foi até o commit `a7d8ee0` do humanizer (5.0.0),
-  de 13/12/2026. Clone o repositório e leia o que veio depois, com
-  `git log a7d8ee0..HEAD -- SKILL.md scripts/` e o `CHANGELOG.md`. Para cada mudança,
+- **Próxima conferência da fonte.** A última foi até o commit `772ddef` do humanizer (5.0.2),
+  de 20/12/2026. A 5.0.1 e a 5.0.2 só mudaram prosa e exemplos, sem regra nova para trazer. Clone o repositório e leia o que veio depois, com
+  `git log 772ddef..HEAD -- SKILL.md scripts/` e o `CHANGELOG.md`. Para cada mudança,
   diga se já está coberta, se entra adaptada ao texto jurídico ou se não serve. Depois troque
   aqui o commit e a data, e no SKILL.md o "conferida até".
 - **Antes de publicar:** `python scripts/test_jusmanizer.py`, `python scripts/validate-package.py`,
   `npx skills add . --list` e `claude plugin validate .`.
+
+## Teste cego de alarme falso
+
+Mede quantas vezes o detector acusa trecho que um advogado manteria. Alarme falso é a marcação
+em trecho legítimo. O teste é manual e não entra no CI, porque depende de peças reais.
+
+1. **Separe as peças.** Use peças reais, escritas por pessoa e já protocoladas, de tipos
+   diferentes (inicial, contestação, recurso), com 10.000 palavras ou mais no total. Prefira as
+   protocoladas antes de 30/11/2022, data em que o ChatGPT foi lançado. Não use peça que serviu
+   para escrever ou ajustar a regra.
+2. **Proteja o sigilo.** Tire nome, CPF, endereço e número de processo. As peças, os trechos e
+   as respostas ficam fora do repositório e nunca entram em commit, issue ou PR.
+3. **Prepare o texto.** Converta cada peça para markdown e ponha `>` em toda transcrição. Sem
+   isso, o detector mede a escrita do tribunal, não a do advogado.
+4. **Rode o detector.** Use `python scripts/jusmanizer.py peca.md --json` em cada peça, sem
+   mudar a regra até o fim do teste. Guarde `ocorrencias` e `palavras`.
+5. **Monte a lista cega.** Junte os trechos acusados com igual número de trechos não acusados
+   das mesmas peças, cada um com o parágrafo inteiro. Embaralhe e tire o código do padrão, a
+   severidade e qualquer sinal de qual trecho foi acusado. Guarde o gabarito à parte.
+6. **Peça o julgamento.** Quem julga deve ser advogado e não ter escrito a regra. Para cada
+   trecho, a pergunta é uma só: "Você mudaria a redação deste trecho? O quê?".
+7. **Abra o gabarito e conte.** É alarme falso o trecho acusado que o advogado manteria, ou em
+   que mudaria outra coisa. Anote por padrão: marcações, alarmes falsos e alarmes falsos por mil
+   palavras. O trecho não acusado que ele mudaria indica o que o detector deixa passar; anote à
+   parte.
+8. **Corrija a regra.** Alarme falso que se repete pede regex mais estreita ou exceção. Se a
+   forma não distingue o caso legítimo, baixe a severidade de erro para aviso ou tire o padrão do
+   detector e deixe-o só no SKILL.md. Cada correção leva um teste negativo com frase inventada,
+   nunca com trecho da peça.
+9. **Registre o número.** Atualize "CALIBRAÇÃO" no início de `scripts/jusmanizer.py` com a data,
+   o total de palavras e a contagem por padrão. Depois de corrigir a regra, meça de novo em
+   peças que não entraram neste teste.
+
+Poucas marcações não provam nada: com menos de dez num padrão, registre a contagem e não
+calcule porcentagem.
 
 ## Estilo de escrita
 
