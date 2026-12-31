@@ -617,6 +617,127 @@ with tempfile.TemporaryDirectory() as d:
         check("CLI: BOM no início do arquivo não é P03", jm.main([arq]) == 0)
     check("CLI sem --vetos não acusa V01", rc == 0 and "V01" not in buf.getvalue())
 
+# ── LEITURA DO WORD (.docx) ───────────────────────────────────────────────────
+import zipfile
+
+_W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+_ESTILOS = """
+<w:docDefaults><w:rPrDefault><w:rPr/></w:rPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+<w:style w:type="paragraph" w:styleId="T1"><w:name w:val="heading 1"/></w:style>
+<w:style w:type="paragraph" w:styleId="S1"><w:name w:val="toc 1"/></w:style>
+<w:style w:type="paragraph" w:styleId="Cit"><w:name w:val="Citação Longa"/></w:style>
+<w:style w:type="paragraph" w:styleId="Emb"><w:name w:val="Bloco"/><w:basedOn w:val="Cit"/></w:style>
+<w:style w:type="paragraph" w:styleId="Rec"><w:name w:val="Recuado"/>
+<w:pPr><w:ind w:left="2268"/></w:pPr></w:style>
+<w:style w:type="character" w:styleId="Enf"><w:name w:val="Destaque"/><w:rPr><w:i/></w:rPr></w:style>"""
+
+
+def _p(texto, ppr="", rpr=""):
+    return (f'<w:p><w:pPr>{ppr}</w:pPr><w:r><w:rPr>{rpr}</w:rPr>'
+            f'<w:t xml:space="preserve">{texto}</w:t></w:r></w:p>')
+
+
+def _docx(caminho, corpo, estilos=_ESTILOS, antes=""):
+    with zipfile.ZipFile(caminho, "w") as z:
+        z.writestr("word/document.xml",
+                   f'{antes}<w:document xmlns:w="{_W}"><w:body>{corpo}</w:body></w:document>')
+        z.writestr("word/styles.xml", f'<w:styles xmlns:w="{_W}">{estilos}</w:styles>')
+
+
+def _cli(*args):
+    """(código de saída, saída, erro) da linha de comando."""
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            rc = jm.main(list(args))
+        except SystemExit as e:
+            rc = e.code
+    return rc, out.getvalue(), err.getvalue()
+
+
+CORPO = "O réu recebeu a notificação em abril e não pagou a parcela vencida do contrato."
+FONTE = "A mora é robusta e resta evidente segundo o acórdão transcrito."
+with tempfile.TemporaryDirectory() as d:
+    arq = os.path.join(d, "peca.docx")
+
+    def ler(corpo):
+        _docx(arq, corpo)
+        return jm.paragrafos_docx(arq)
+    r = ler(_p("Dos Fatos", '<w:pStyle w:val="T1"/>') + _p(CORPO))
+    check("docx: título e corpo", r["paragrafos"] == ["Dos Fatos", CORPO] and r["titulos"] == {0})
+    for motivo, par in (
+            ("estilo", _p(FONTE, '<w:pStyle w:val="Cit"/>')),
+            ("estilo", _p(FONTE, '<w:pStyle w:val="Emb"/>')),
+            ("recuo", _p(FONTE, '<w:ind w:left="2268"/>')),
+            ("recuo", _p(FONTE, '<w:ind w:start="2268"/>')),
+            ("recuo", _p(FONTE, '<w:pStyle w:val="Rec"/>')),
+            ("itálico", _p(FONTE, rpr="<w:i/>")),
+            ("itálico", _p(FONTE, rpr='<w:rStyle w:val="Enf"/>'))):
+        r = ler(_p(CORPO) + par)
+        check(f"docx: citação por {motivo} fica fora", r["paragrafos"] == [CORPO]
+              and [c["motivo"] for c in r["citacoes"]] == [motivo])
+    for nome_d, par in (
+            ("recuo só da primeira linha", _p(FONTE, '<w:ind w:firstLine="2268"/>')),
+            ("recuo pequeno", _p(FONTE, '<w:ind w:left="567"/>')),
+            ("estilo recuado com recuo zerado",
+             _p(FONTE, '<w:pStyle w:val="Rec"/><w:ind w:left="0"/>')),
+            ("itálico desligado", _p(FONTE, rpr='<w:i w:val="0"/>')),
+            ("item digitado com recuo", _p("a) " + FONTE, '<w:ind w:left="2268"/>')),
+            ("item de lista do Word com recuo", _p(
+                FONTE, '<w:numPr><w:numId w:val="3"/></w:numPr><w:ind w:left="2268"/>'))):
+        r = ler(_p(CORPO) + par)
+        check(f"docx: {nome_d} não é citação", len(r["paragrafos"]) == 2 and not r["citacoes"])
+    r = ler(_p(CORPO, '<w:ind w:left="2268"/>') * 3 + _p(FONTE, '<w:ind w:left="4536"/>'))
+    check("docx: corpo todo recuado não vira citação", r["paragrafos"] == [CORPO] * 3
+          and [c["motivo"] for c in r["citacoes"]] == ["recuo"])
+    r = ler(_p(CORPO) + _p("[ementa do julgado a inserir]", '<w:ind w:left="2268"/>'))
+    check("docx: pendência recuada continua visível", len(r["paragrafos"]) == 2)
+    r = ler(f"<w:tbl><w:tr><w:tc>{_p(FONTE)}</w:tc></w:tr></w:tbl>" + _p(
+        "Sumário 3", '<w:pStyle w:val="S1"/>') + _p("") + f"<w:sdt><w:sdtContent>{_p(CORPO)}"
+        "</w:sdtContent></w:sdt>")
+    check("docx: tabela, sumário e vazio ficam fora; controle de conteúdo entra",
+          r["paragrafos"] == [CORPO] and r["tabelas"] == 1)
+    r = ler('<w:p><w:r><w:t>O réu pa</w:t></w:r><w:r><w:t>gou</w:t><w:br/><w:t>a dí</w:t></w:r>'
+            '<w:del><w:r><w:delText>apagado</w:delText></w:r></w:del>'
+            '<w:ins><w:r><w:t>vida</w:t></w:r></w:ins>'
+            '<w:r><w:t>, decisão</w:t><w:noBreakHyphen/><w:t>surpresa.</w:t></w:r></w:p>')
+    check("docx: junta trechos, quebra e revisão",
+          r["paragrafos"] == ["O réu pagou a dívida, decisão-surpresa."])
+    _docx(arq, _p(CORPO) + _p("A prova é robusta, disse “sim” — e errou.") + _p(
+        FONTE, '<w:ind w:left="2268"/>'))
+    antes = open(arq, "rb").read()
+    rc, out, _ = _cli(arq)
+    check("docx: CLI acusa, sai 1 e lista a citação", rc == 1 and "J01" in out and "J12" in out
+          and "[recuo] A mora é robusta" in out)
+    check("docx: aspas curvas do Word não geram J21", "J21" not in out)
+    rc, out, _ = _cli(arq, "--json")
+    check("docx: --json traz o que ficou fora",
+          json.loads(out)["fora_da_analise"]["citacoes"][0]["motivo"] == "recuo")
+    rc, _, err = _cli(arq, "--corrigir-seguro")
+    check("docx: --corrigir-seguro é recusado", rc == 2 and "não altera .docx" in err)
+    check("docx: o arquivo não muda", open(arq, "rb").read() == antes)
+    for nome_e, dados, msg in (
+            (".doc antigo", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", "salve como .docx"),
+            ("PDF", b"%PDF-1.7", "não lê PDF"), (".docx vazio", b"", "vazio ou danificado"),
+            (".docx truncado", b"PK\x03\x04lixo", "danificado")):
+        with open(arq, "wb") as f:
+            f.write(dados)
+        rc, _, err = _cli(arq)
+        check(f"arquivo recusado com aviso claro: {nome_e}", rc == 2 and msg in err)
+    _docx(arq, _p(CORPO), antes='<!DOCTYPE x [<!ENTITY a "b">]>')
+    rc, _, err = _cli(arq)
+    check("docx: declaração de entidade é recusada", rc == 2 and "declaração" in err)
+    with zipfile.ZipFile(arq, "w") as z:
+        z.writestr("xl/workbook.xml", "<x/>")
+    rc, _, err = _cli(arq)
+    check("docx: zip que não é Word é recusado", rc == 2 and "não é um documento" in err)
+    txt_latin = os.path.join(d, "peca.txt")
+    with open(txt_latin, "wb") as f:
+        f.write("O réu não pagou.".encode("latin-1"))
+    rc, _, err = _cli(txt_latin)
+    check("texto fora de UTF-8 é recusado com aviso", rc == 2 and "UTF-8" in err)
+
 print(f"\n{passes} PASS · {len(falhas)} FAIL")
 if falhas:
     print("Falharam:\n  - " + "\n  - ".join(falhas))

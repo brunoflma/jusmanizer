@@ -14,7 +14,7 @@ description: |
   revisar o arquivo da peça.
 license: MIT
 metadata:
-  version: "1.8.2"
+  version: "1.9.0"
 ---
 
 # Jusmanizer: remover traços de IA do texto jurídico
@@ -532,9 +532,12 @@ pronome pessoal, de "partir" e de pronome de tratamento ("à Vossa Excelência")
 caractere oculto. Com `--vetos`, aponta como V01 as expressões que o advogado veta; transcrição fica de fora.
 `--corrigir-seguro` só muda a prosa do advogado; transcrição, tabela, código e link ficam.
 O trecho entre aspas com quatro palavras ou mais conta como transcrição e fica fora da análise.
+No `.docx`, a citação é reconhecida pelo estilo, pelo itálico ou pelo recuo, e o relatório a
+lista. Mostre essa lista ao advogado quando houver parágrafo dele tomado por citação.
 
 ```
 python scripts/jusmanizer.py peca.md                 # relatório; exit 1 se houver erro
+python scripts/jusmanizer.py peca.docx               # lê o Word sem alterá-lo
 python scripts/jusmanizer.py peca.md --corrigir-seguro   # aspas retas, hífen duplo e caractere oculto
 python scripts/jusmanizer.py peca.md --excluir J12,J16   # ignorar padrões
 python scripts/jusmanizer.py peca.md --ignorar-ancora NUMERO-DOS-AUTOS
