@@ -359,7 +359,7 @@ check("palavras contadas", jm.analisar(["um dois três", "quatro"])["palavras"] 
 txt, n = jm.corrigir_seguro("Ele disse “o prazo venceu” e ‘saiu’ -- sem aviso --- ontem.")
 check("corrigir_seguro: aspas retas", txt.startswith('Ele disse "o prazo venceu" e \'saiu\''))
 check("corrigir_seguro: hífen duplo vira UM travessão", txt.count("—") == 2 and "--" not in txt)
-check("corrigir_seguro: conta o que fez", n == {"aspas": 4, "hifen_duplo": 2})
+check("corrigir_seguro: conta o que fez", n == {"aspas": 4, "hifen_duplo": 2, "ocultos": 0})
 check("corrigir_seguro: régua fica", jm.corrigir_seguro("----")[0] == "----")
 check("corrigir_seguro: hífen simples fica", jm.corrigir_seguro("decisão-surpresa")[0] == "decisão-surpresa")
 
@@ -413,6 +413,52 @@ check("J16 adjetivo com fonte na frase não dispara", "J16" not in ids(
     "A brilhante decisão do STJ no REsp 1.234.567 reconheceu o direito."))
 check("J16 'fórmula consagrada' não dispara", "J16" not in ids(
     "A fórmula consagrada fecha a peça."))
+
+# ── P03 CARACTERE OCULTO ──────────────────────────────────────────────────────
+for nome_o, ch in (("espaço de largura zero", "\u200b"), ("hífen oculto", "\u00ad"),
+                   ("marca de direção", "\u202e"), ("etiqueta Unicode", "\U000e0041"),
+                   ("juntor solto", "\u200d")):
+    sujo = f"A ré pagou a par{ch}cela de abril."
+    check(f"P03 {nome_o} dispara", "P03" in ids(sujo))
+    check(f"P03 {nome_o} sai na correção segura",
+          jm.corrigir_seguro(sujo)[0] == "A ré pagou a parcela de abril.")
+check("P03 espaço que não quebra linha não dispara", "P03" not in ids("O art.\u00a05º da CF."))
+check("P03 espaço que não quebra linha fica na correção",
+      jm.corrigir_seguro("O art.\u00a05º da CF.")[0] == "O art.\u00a05º da CF.")
+emoji = "Reunião \U0001f468\u200d\U0001f4bb às 10h."
+check("P03 emoji composto não dispara", "P03" not in ids(emoji))
+check("P03 emoji composto fica na correção", jm.corrigir_seguro(emoji)[0] == emoji)
+partida = "O contra\u00ad to foi assinado."
+check("P03 hífen oculto antes de espaço dispara", "P03" in ids(partida))
+check("P03 hífen oculto antes de espaço não é apagado", jm.corrigir_seguro(partida)[0] == partida)
+check("P03 não esconde expressão vigiada", "J12" in ids("Des\u00adtarte, o réu foi citado."))
+check("P03 uma ocorrência por parágrafo, com contagem", [
+    o["trecho"] for o in jm.analisar(["a\u200bb\u200bc"])["ocorrencias"]
+    if o["padrao"] == "P03"] == ["2× U+200B"])
+check("P03 pode ser excluído", "P03" not in jm.analisar(
+    ["par\u200bcela"], excluir={"P03"})["por_padrao"])
+
+# ── J03 EM AVISO, J05 E J13 TRADUZIDOS DO INGLÊS ──────────────────────────────
+def sev_j03(t):
+    return [o["severidade"] for o in jm.analisar([t])["ocorrencias"] if o["padrao"] == "J03"]
+for frase in ("Não se trata apenas de cobrança indevida. Trata-se de prática abusiva.",
+              "Não é só um atraso. É descumprimento.",
+              "Não se trata de mero erro. Trata-se de fraude.",
+              "Isso não significa renúncia. Significa tolerância.",
+              "Mais do que uma cobrança indevida, é uma prática abusiva."):
+    check(f"J03 aviso: {frase[:32]}", sev_j03(frase) == ["aviso"])
+for frase in ("O réu não é locatário. É comodatário.",
+              "O autor pagou mais do que devia, e é credor da diferença.",
+              "Não se trata de matéria de fato. O recurso deve ser conhecido."):
+    check(f"J03 não dispara: {frase[:32]}", sev_j03(frase) == [])
+check("J05 no coração da controvérsia", "J05" in ids(
+    "No coração da controvérsia está a cláusula 5ª."))
+check("J05 coração em sentido próprio não dispara", "J05" not in ids(
+    "A lesão no coração do paciente consta do laudo. O imóvel fica no coração da cidade."))
+check("J13 navegar pelo cenário", "J13" in ids("É preciso navegar pelo cenário normativo."))
+check("J13 virada de jogo", "J13" in ids("A decisão foi uma virada de jogo."))
+check("J13 navegar em sentido próprio não dispara", "J13" not in ids(
+    "A embarcação deixou de navegar pelo rio em 2024."))
 
 # ── V01 VETOS PESSOAIS ────────────────────────────────────────────────────────────────
 vetos = ["outrossim", "por conseguinte", "data venia"]
@@ -474,6 +520,13 @@ with tempfile.TemporaryDirectory() as d:
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = jm.main([arq])
+    with open(vet, "w", encoding="utf-8-sig") as f:
+        f.write("outrossim\n")
+    check("vetos gravados com BOM são lidos", jm.carregar_vetos(vet) == ["outrossim"])
+    with open(arq, "w", encoding="utf-8-sig") as f:
+        f.write("O réu foi citado.\n")
+    with contextlib.redirect_stdout(io.StringIO()):
+        check("CLI: BOM no início do arquivo não é P03", jm.main([arq]) == 0)
     check("CLI sem --vetos não acusa V01", rc == 0 and "V01" not in buf.getvalue())
 
 print(f"\n{passes} PASS · {len(falhas)} FAIL")
