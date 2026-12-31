@@ -151,7 +151,7 @@ pi install git:github.com/brunoflma/jusmanizer
 | :--- | :--- |
 | J01 | Risca usada como conector universal, preservando hífens, transcrições e intervalos numéricos. |
 | J02 | Dois-pontos emendando orações, em vez de introduzir lista, citação ou fórmula forense. |
-| J03 | Contraste “não X, mas Y” sem uma oposição real a enfrentar. |
+| J03 | Contraste “não X, mas Y”, numa frase ou em duas, sem uma oposição real a enfrentar. |
 | J04 | Fecho solto ou fragmento dramático que apenas repete o ponto anterior ou explica o exemplo que o leitor acabou de ver; a mesma ideia ou o mesmo “Diante do exposto, requer” ao fim de cada tópico; o mesmo valor, data ou artigo repetido à exaustão. O fecho cortado não ganha outro no lugar. |
 | J05 | Frase de efeito no lugar de uma informação concreta, como “busca a tutela do Poder Judiciário”. |
 | J06 | Preâmbulos em série, como “cumpre esclarecer”, “insta salientar”, “vale dizer” e “por fim, e não menos importante”. |
@@ -177,7 +177,7 @@ pi install git:github.com/brunoflma/jusmanizer
 | Padrão | O que observar |
 | :--- | :--- |
 | J12 | Vocabulário de IA repetido no jargão forense, e conectivo que não decorre da frase anterior (“ou seja”, “assim”). |
-| J13 | Importância inflada por expressões e adjetivos genéricos (“exorbitantes”, “eterna devedora”, “ciclo vicioso”). |
+| J13 | Importância inflada por expressões e adjetivos genéricos (“exorbitantes”, “eterna devedora”), por imagem traduzida do inglês (“virada de jogo”) ou por escala falsa (“do consumidor à ordem econômica”). |
 | J14 | Relações vagas, sem dizer qual é o vínculo entre pessoas ou fatos. |
 | J15 | Gerúndio de fechamento que aparenta explicar, mas não acrescenta informação. |
 | J16 | Atribuição vaga à doutrina ou à jurisprudência, sem fonte identificada, o adjetivo no lugar da fonte (“renomado doutrinador”, “brilhante decisão”) e afirmação sobre o estado da jurisprudência (“matéria pacificada”, “todos os tribunais”) que a pesquisa não sustenta. |
@@ -242,7 +242,7 @@ pi install git:github.com/brunoflma/jusmanizer
 
 </details>
 
-Além dos padrões, a revisão corrige a língua: concordância, regência, pontuação, crase, frase sem sujeito ou sem objeto, “este” e “esse”, hífen de quebra de linha esquecido e designação das partes, que fica a mesma na peça inteira. Transcrições não são corrigidas.
+Além dos padrões, a revisão corrige a língua: concordância, regência, pontuação, crase, frase sem sujeito ou sem objeto, “este” e “esse”, hífen de quebra de linha esquecido, caractere oculto que vem ao colar de PDF ou de site e designação das partes, que fica a mesma na peça inteira. Transcrições não são corrigidas.
 
 O catálogo completo, com critérios e exceções, está no [SKILL.md](SKILL.md), e os exemplos, em [referencias/exemplos.md](referencias/exemplos.md). O SKILL.md baixado pelo site já traz os dois num arquivo só. A amostra de voz fornecida pelo advogado tem prioridade sobre preferências gerais de estilo.
 

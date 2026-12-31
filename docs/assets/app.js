@@ -136,7 +136,7 @@ function wireTabs(selector, activate) {
 const ruleDescriptions = {
   J01: "Risca como ligação automática entre frases. Hífens, intervalos e transcrições exigem tratamento próprio.",
   J02: "Dois-pontos emendando orações, em vez de introduzir uma lista, citação ou fórmula forense.",
-  J03: "Contraste entre X e Y sem uma oposição real a enfrentar no texto.",
+  J03: "Contraste entre X e Y, numa frase ou em duas, sem uma oposição real a enfrentar no texto.",
   J04: "Fecho isolado, ideia repetida ou o mesmo pedido ao fim de cada tópico, sem outro fecho no lugar.",
   J05: "Frases de efeito no lugar de informações específicas, como busca a tutela do Poder Judiciário.",
   J06: "Preâmbulos repetidos, como cumpre esclarecer, insta salientar e vale dizer.",
@@ -146,7 +146,7 @@ const ruleDescriptions = {
   J10: "Qualificadores empilhados que deixam a afirmação imprecisa.",
   J11: "Voz passiva sem sujeito, quando a ativa cabe sem alterar a atribuição.",
   J12: "Vocabulário de IA repetido no jargão jurídico.",
-  J13: "Expressões e adjetivos genéricos que inflam um fato sem medi-lo.",
+  J13: "Expressões, adjetivos genéricos e imagens traduzidas do inglês que inflam um fato sem medi-lo.",
   J14: "Relações vagas entre pessoas, documentos e acontecimentos.",
   J15: "Gerúndios de fechamento que aparentam explicar, mas pouco acrescentam.",
   J16: "Atribuições à doutrina ou à jurisprudência sem fonte, elogio no lugar do nome e afirmações sobre o estado da jurisprudência que a pesquisa não sustenta.",

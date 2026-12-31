@@ -39,6 +39,13 @@ edita.
 > Houve má-fé contratual, porque o réu continuou a descontar depois de receber a notificação,
 > em 13/08/2026.
 
+**Antes (em dois períodos):**
+> Não se trata apenas de atraso. Trata-se de recusa de cobertura, que a ré comunicou
+> em 13/08/2026.
+
+**Depois:**
+> A ré comunicou a recusa de cobertura em 13/08/2026.
+
 **Fica (a parte contrária alegou X):**
 > A apelada sustenta caso fortuito. Não é caso fortuito, e sim mora, porque o risco do sistema
 > é dela.
@@ -156,6 +163,13 @@ edita.
 
 **Depois:**
 > O STJ decidiu a matéria no Tema 1.234.
+
+**Antes (imagem traduzida e escala falsa):**
+> Ao navegar pelo cenário contratual, vê-se que a cláusula 9 prejudica do consumidor individual
+> à ordem econômica, porque permite reajuste sem aviso.
+
+**Depois:**
+> A cláusula 9 prejudica o consumidor, porque permite reajuste sem aviso.
 
 ## J14 Conexão vaga
 

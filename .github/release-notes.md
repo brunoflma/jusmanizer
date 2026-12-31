@@ -1,9 +1,10 @@
-<!-- versão: 1.7.0 -->
+<!-- versão: 1.8.0 -->
 ## O que mudou
 
-- **Suas expressões vetadas.** Liste num arquivo de texto as expressões que você nunca usa, uma por linha, e rode `python scripts/jusmanizer.py peca.md --vetos vetos.txt`. Cada ocorrência aparece como V01. Citações transcritas ficam de fora.
-- **Parágrafos em escada.** O J09 passa a apontar três parágrafos seguidos abertos por "Primeiramente", "Em segundo lugar" e "Por fim" quando os pontos não têm ordem entre si.
-- **Elogio no lugar da fonte.** O J16 passa a apontar "renomado doutrinador", "abalizada doutrina" e "brilhante decisão" sem autor ou julgado identificado. "Douto juízo" e "ilustre patrono" continuam sendo fórmula de tratamento.
+- **Caracteres ocultos.** Texto colado de PDF, de site ou de chat pode trazer caracteres que não aparecem na tela e atrapalham a busca por palavra. O verificador passa a apontá-los (P03), e `--corrigir-seguro` os remove. O espaço que prende "art." ao número fica.
+- **Contraste em duas frases.** O J03 passa a avisar também em "Não se trata apenas de X. Trata-se de Y." e em "Mais do que X, é Y".
+- **Imagens traduzidas do inglês.** "No coração da controvérsia" entra no J05; "virada de jogo" e "navegar pelo cenário" entram no J13, junto com a escala falsa ("do consumidor individual à ordem econômica").
+- **Arquivos do Bloco de Notas.** A primeira linha do arquivo de vetos deixa de ser ignorada quando o Windows grava uma marca oculta no início.
 
 ## Instalar
 

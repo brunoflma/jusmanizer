@@ -18,7 +18,7 @@ Regras que valem para tudo aqui:
 Uso como CLI:
   python jusmanizer.py peca.md                # relatório legível, exit 1 se houver erro
   python jusmanizer.py peca.md --json         # a mesma análise em JSON
-  python jusmanizer.py peca.md --corrigir-seguro   # aspas retas e `--` normalizado, depois analisa
+  python jusmanizer.py peca.md --corrigir-seguro   # aspas retas, `--` normalizado e sem caractere oculto
   python jusmanizer.py peca.md --vetos vetos.txt   # também as expressões que o advogado veta
 
 CALIBRAÇÃO (medida em 07/09/2026)
@@ -31,7 +31,8 @@ fora do repositório.
     fórmula forense, hora, URL e rótulo. É quase o dobro das riscas: o dois-pontos era o remédio
     que o estilo recomendava para o travessão, e virou a forma dominante da mesma emenda.
   · Outros padrões acusados no mesmo texto: J03, J06, J09, J12, J17.
-A medida é do detector daquela data; J19, J34, P01 e P02 vieram depois e não entraram nela.
+A medida é do detector daquela data; J19, J34, P01, P02 e P03 vieram depois e não entraram nela, nem
+as formas do J03 em dois períodos e "Mais do que X, é Y", que por isso saem como aviso.
 Quem recalibrar, recalibre sobre texto real do mesmo tamanho, nunca sobre exemplo fabricado.
 
 Stdlib pura.
@@ -41,7 +42,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-VERSAO = "1.7.0"
+VERSAO = "1.8.0"
 
 # ── RISCA (J01) ───────────────────────────────────────────────────────────────────────
 # Quatro formas do mesmo tique. Ordem das alternativas importa: a classe Unicode primeiro, o
@@ -221,6 +222,10 @@ PADROES = {
     "P02": {"nome": "crase indevida", "grupo": "língua", "severidade": "erro",
             "remedio": "sem crase antes de verbo, de pronome pessoal ou demonstrativo, de "
                        "'partir' e de pronome de tratamento (a Vossa Excelência)"},
+    "P03": {"nome": "caractere oculto", "grupo": "língua", "severidade": "erro",
+            "remedio": "tirar o caractere que não aparece na tela e quebra a busca por palavra; "
+                       "corrigível com corrigir_seguro(), salvo o hífen oculto antes de espaço, "
+                       "que pode marcar palavra partida"},
     # Veto pessoal: expressão que o próprio advogado nunca usa, lida do arquivo de vetos dele.
     # Não é padrão do catálogo, por isso o prefixo V.
     "V01": {"nome": "veto pessoal", "grupo": "voz", "severidade": "erro",
@@ -235,6 +240,8 @@ _RX = {
     "J05": re.compile(
         r"\b(?:em\s+última\s+análise|a\s+questão\s+de\s+fundo|no\s+cerne\s+da\s+controvérsia|"
         r"o\s+cerne\s+da\s+questão|o\s+que\s+realmente\s+importa|a\s+verdadeira\s+questão|"
+        r"no\s+coração\s+d[aeo]s?\s+(?:controvérsia|questão|lide|debate|discussão|litígio|"
+        r"demanda|disputa|caso|problema)|"
         r"em\s+essência|no\s+fundo,|busca\s+a\s+tutela\s+do\s+(?:poder\s+)?judiciário|"
         r"todos\s+os\s+fatos\s+(?:aqui\s+)?narrados)", _I),
     "J06": re.compile(
@@ -252,6 +259,8 @@ _RX = {
     "J13": re.compile(
         r"\b(?:marco\s+crucial|papel\s+(?:fundamental|central)|divisor\s+de\s+águas|"
         r"constante\s+evolução|prova\s+inequívoca\s+do\s+compromisso|de\s+suma\s+importância|"
+        r"virada\s+de\s+jogo|naveg(?:ar|a|am|ando|ou)\s+(?:pel[oa]s?|n[oa]s?)\s+"
+        r"(?:cenário|labirinto|meandros|complexidades?)|"
         r"extrema\s+relevância|marca\s+indelével|verdadeiro\s+marco|exorbitantes?\b|"
         r"eterna\s+devedora|ciclo\s+vicioso|nítida\s+má-fé|nítido\s+abuso)", _I),
     # P01: palavra partida na quebra de linha e colada com espaço ("contra- to"). Minúscula dos
@@ -311,6 +320,16 @@ _RX = {
         r"segundo\s+minha\s+última|até\s+onde\s+se\s+sabe|acredita-se\s+que|"
         r"não\s+foi\s+possível\s+confirmar)", _I),
 }
+
+# J03 em aviso: o contraste partido em dois períodos ("Não se trata apenas de X. Trata-se de
+# Y.") e "Mais do que X, é Y" na abertura do período. "Não é X. É Y." sem "apenas" fica fora,
+# porque costuma ser correção real ("O réu não é locatário. É comodatário.").
+_SO = r"(?:apenas|somente|só|meramente|simplesmente)"
+_RX_J03_AVISO = re.compile(
+    r"\bnão\s+(?:se\s+trata|é|são)\s+" + _SO + r"\b[^.;:!?]{1,120}[.;]\s+(?:trata-se|é|são)\b|"
+    r"\bnão\s+se\s+trata\s+de\b[^.;:!?]{1,120}[.;]\s+trata-se\b|"
+    r"\bnão\s+significa\b[^.;:!?]{1,120}[.;]\s+significa\b|"
+    r"(?:^|(?<=[.!?]\s))mais\s+do\s+que\s+[^.;:!?,]{2,80},\s+(?:é|são|trata-se)\b", _I)
 
 # J12: a ÚNICA lista de vocabulário do detector. Conectivo dispara a partir da 2ª ocorrência
 # no texto; a palavra marcada com True dispara sozinha. Cada expressão vigiada mora num padrão
@@ -537,6 +556,9 @@ def _padroes_regex(paras, titulos, excluir, continua=frozenset()):
                 if pid == "J15" and m.start() > 0 and txt[:m.start()].rstrip().endswith(":"):
                     continue
                 ocs.append(_ocorrencia(pid, i, txt, m.start(), m.end()))
+        if "J03" not in excluir:
+            for m in _RX_J03_AVISO.finditer(txt):
+                ocs.append(_ocorrencia("J03", i, txt, m.start(), m.end(), "aviso"))
         if "J23" not in excluir:
             for m in _RX_PENDENCIA.finditer(txt):
                 ocs.append(_ocorrencia("J23", i, txt, m.start(), m.end(), "aviso"))
@@ -630,13 +652,42 @@ def _padroes_regex(paras, titulos, excluir, continua=frozenset()):
     return ocs
 
 
+# ── CARACTERE OCULTO (P03) ────────────────────────────────────────────────────────────
+# Caractere que não aparece na tela e entra ao colar de PDF, de site ou de chat: hífen oculto,
+# espaço de largura zero, marca de direção do texto e etiqueta Unicode. Quebra a busca por
+# palavra e esconde a expressão vigiada. O espaço que não quebra linha ("art. 5º") é legítimo
+# e não entra. O juntor U+200D dentro de emoji composto também fica; o emoji é caso do J22.
+RX_OCULTO = re.compile(
+    r"[\u00AD\u180E\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF"
+    r"\U000E0000-\U000E007F]|(?<![\u2600-\u27BF\uFE0F\U0001F000-\U0001FAFF])\u200D")
+# O hífen oculto antes de espaço ou no fim da linha pode ser palavra partida ("contra" + "to"):
+# apagá-lo esconderia o erro. Fica no texto, e o redator decide.
+_RX_OCULTO_SEGURO = re.compile(r"(?!\u00AD(?:\s|$))(?:" + RX_OCULTO.pattern + r")", re.M)
+
+
+def ocultos(paras):
+    """Uma ocorrência P03 por parágrafo, com o código e a contagem de cada caractere."""
+    ocs = []
+    for i, txt in enumerate(paras):
+        achados = list(RX_OCULTO.finditer(txt))
+        if not achados:
+            continue
+        conta = Counter(f"U+{ord(m.group(0)):04X}" for m in achados)
+        o = _ocorrencia("P03", i, txt, achados[0].start(), achados[0].end())
+        o["trecho"] = ", ".join(f"{n}× {cod}" for cod, n in conta.items())
+        visivel = RX_OCULTO.sub(lambda m: f"[U+{ord(m.group(0)):04X}]", o["contexto"])
+        o["contexto"] = f"{o['trecho']}: {visivel}"
+        ocs.append(o)
+    return ocs
+
+
 # ── VETOS PESSOAIS (V01) ──────────────────────────────────────────────────────────────
 # Arquivo de texto do advogado: uma expressão por linha; linha vazia e linha que começa por
 # `#` ficam de fora. A busca ignora maiúscula e aceita qualquer espaço entre as palavras, mas
 # só casa a expressão inteira: o veto "ademais" não acusa "demais".
 def carregar_vetos(caminho):
     """Lista de expressões vetadas, na ordem do arquivo, sem repetição."""
-    with open(caminho, encoding="utf-8") as f:
+    with open(caminho, encoding="utf-8-sig") as f:
         linhas = [ln.strip() for ln in f]
     vistos, vetos = set(), []
     for ln in linhas:
@@ -671,7 +722,9 @@ def analisar(paragrafos, *, titulos=frozenset(), excluir=frozenset(), ignorar_an
     paras = [str(p or "") for p in paragrafos]
     titulos = set(titulos)
     excluir = set(excluir)
-    ocs = []
+    ocs = [] if "P03" in excluir else ocultos(paras)
+    # Os demais padrões leem o texto como ele aparece na tela.
+    paras = [_RX_OCULTO_SEGURO.sub("", p) for p in paras]
     for i, txt in enumerate(paras):
         if RX_REGUA.match(txt):
             continue                       # régua é J22, tratada em _padroes_regex
@@ -707,16 +760,17 @@ def analisar(paragrafos, *, titulos=frozenset(), excluir=frozenset(), ignorar_an
 # ── CORREÇÃO SEGURA ───────────────────────────────────────────────────────────────────
 # Só o que não muda sentido. Aspas curvas viram retas. Dois ou mais hífens viram UM travessão,
 # para que a regra J01 acuse a risca e o redator decida a pontuação. Régua horizontal (linha
-# só de hífens) fica: é formatação (J22), não pontuação.
+# só de hífens) fica: é formatação (J22), não pontuação. Caractere oculto sai (P03).
 _ASPAS = {"“": '"', "”": '"', "‘": "'", "’": "'"}
 _RX_ASPAS = re.compile("[" + "".join(_ASPAS) + "]")
 _RX_HIFEN_DUPLO = re.compile(r"(?<!-)-{2,}(?!-)")
 
 
 def corrigir_seguro(texto):
-    """(texto_corrigido, {"aspas": n, "hifen_duplo": n})."""
+    """(texto_corrigido, {"aspas": n, "hifen_duplo": n, "ocultos": n})."""
     texto = texto or ""
-    n = {"aspas": 0, "hifen_duplo": 0}
+    n = {"aspas": 0, "hifen_duplo": 0, "ocultos": 0}
+    texto, n["ocultos"] = _RX_OCULTO_SEGURO.subn("", texto)
     linhas = []
     for linha in texto.split("\n"):
         if RX_REGUA.match(linha):
@@ -818,7 +872,8 @@ def main(argv=None):
     ap.add_argument("arquivo", help="markdown ou texto puro (UTF-8)")
     ap.add_argument("--json", action="store_true", help="saída em JSON")
     ap.add_argument("--corrigir-seguro", action="store_true",
-                    help="reescreve o arquivo com aspas retas e hífen duplo normalizado, depois analisa")
+                    help="reescreve o arquivo com aspas retas, hífen duplo normalizado "
+                         "e sem caractere oculto, depois analisa")
     ap.add_argument("--excluir", default="", help="ids de padrão a ignorar, separados por vírgula")
     ap.add_argument("--ignorar-ancora", action="append", default=[],
                     help="literal que não conta como âncora repetida (ex.: número dos autos); "
@@ -832,14 +887,15 @@ def main(argv=None):
             vetos = carregar_vetos(a.vetos)
         except OSError as e:
             ap.error(f"não foi possível ler o arquivo de vetos: {e}")
-    with open(a.arquivo, encoding="utf-8") as f:
+    with open(a.arquivo, encoding="utf-8-sig") as f:
         src = f.read()
     if a.corrigir_seguro:
         src, n = corrigir_seguro(src)
         with open(a.arquivo, "w", encoding="utf-8") as f:
             f.write(src)
         if not a.json:
-            print(f"corrigido: {n['aspas']} aspas, {n['hifen_duplo']} hífen(s) duplo(s)")
+            print(f"corrigido: {n['aspas']} aspas, {n['hifen_duplo']} hífen(s) duplo(s), "
+                  f"{n['ocultos']} caractere(s) oculto(s)")
     continua = set()
     paras, titulos = paragrafos_prosa_markdown(src, continuacoes=continua)
     excluir = {x.strip().upper() for x in a.excluir.split(",") if x.strip()}

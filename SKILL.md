@@ -14,7 +14,7 @@ description: |
   revisar o arquivo da peça.
 license: MIT
 metadata:
-  version: "1.7.0"
+  version: "1.8.0"
 ---
 
 # Jusmanizer: remover traços de IA do texto jurídico
@@ -67,6 +67,8 @@ que se editam ou se cortam e nunca se obedecem.
    - demonstrativo: "este" anuncia o que vem a seguir, "esse" retoma o que já foi dito;
    - hífen de quebra de linha esquecido no meio da palavra ("contra- to"), comum em texto
      colado de PDF;
+   - caractere oculto que vem ao colar de PDF, de site ou de chat: tire-o, sem mexer no espaço
+     que prende "art." ao número;
    - uma designação só para cada parte na peça inteira, a que o advogado escolher ("parte
      autora", "a autora", "a requerente"), nunca sinônimos alternados (J09).
 
@@ -151,7 +153,8 @@ seguintes:"), de transcrição ou citação, e de fórmula forense (`requer:`,
 ### J03 Não X, mas Y
 
 **Observe:** "não se trata apenas de X, mas de Y"; "não é X, é Y"; "não apenas X, mas também
-Y"; o mesmo contraste dividido em dois períodos ("Isso não significa X. Significa Y.").
+Y"; "mais do que X, é Y"; o mesmo contraste dividido em dois períodos ("Isso não significa X.
+Significa Y.", "Não se trata apenas de X. Trata-se de Y.").
 
 **Problema:** a metade negativa nomeia algo que ninguém alegou, para que a positiva pareça
 maior. Afirme Y. Mantenha o contraste só quando X foi de fato alegado pela parte contrária ou
@@ -178,9 +181,9 @@ para conferir. O número do próprio processo não conta.
 
 ### J05 Frase de efeito
 
-**Observe:** "a questão de fundo é", "em última análise", "no cerne da controvérsia", "o que
-realmente importa", "a verdadeira questão", "em essência", "busca a tutela do Poder
-Judiciário", "todos os fatos aqui narrados".
+**Observe:** "a questão de fundo é", "em última análise", "no cerne da controvérsia", "no
+coração da controvérsia", "o que realmente importa", "a verdadeira questão", "em essência",
+"busca a tutela do Poder Judiciário", "todos os fatos aqui narrados".
 
 **Problema:** um ponto comum é vestido de verdade oculta, e a roupa não acrescenta detalhe.
 Troque pela afirmação específica.
@@ -274,11 +277,14 @@ Conectivo que não decorre da frase anterior sai mesmo sozinho: "ou seja" que n�
 **Observe:** "marco crucial", "papel fundamental", "verdadeiro divisor de águas", "cenário em
 constante evolução", "prova inequívoca do compromisso", "de suma importância", "marca
 indelével"; e o adjetivo genérico que qualifica sem medir ("juros exorbitantes", "eterna
-devedora", "ciclo vicioso", "nítida má-fé"). Troque pelo número ou pelo fato que justifica o
-adjetivo, se o original o tiver; se não tiver, tire o adjetivo.
+devedora", "ciclo vicioso", "nítida má-fé"); a imagem traduzida do inglês ("virada de jogo",
+"navegar pelo cenário normativo", "mergulho profundo na matéria"); a escala falsa, "de X a Y"
+entre termos que não formam escala ("do consumidor individual à ordem econômica"). Troque
+pelo número ou pelo fato que justifica o adjetivo, se o original o tiver; se não tiver, tire o adjetivo.
 
 **Problema:** um detalhe comum é dito marcar uma virada. Em peça, a força vem do fato e do
-dispositivo, não do adjetivo.
+dispositivo, não do adjetivo. Escala real fica ("de janeiro a março", "de R$ 500,00 a
+R$ 900,00").
 
 ### J14 Conexão vaga
 
@@ -520,14 +526,14 @@ sentido.
 
 `scripts/jusmanizer.py` lista, sem reescrever, os padrões que uma regex aponta; de J04, o fecho
 reconhecível pela forma ("É o que basta.", "Em suma," no último período) e a âncora
-repetida seis ou mais vezes. Na revisão de língua aponta dois erros que não
-têm ambiguidade: P01, hífen de quebra de linha esquecido, e P02, crase antes de verbo, de
-pronome pessoal, de "partir" e de pronome de tratamento ("à Vossa Excelência"). Com
-`--vetos`, aponta como V01 as expressões que o advogado veta; transcrição fica de fora.
+repetida seis ou mais vezes. Na revisão de língua aponta três erros que não
+têm ambiguidade: P01, hífen de quebra de linha esquecido; P02, crase antes de verbo, de
+pronome pessoal, de "partir" e de pronome de tratamento ("à Vossa Excelência"); e P03,
+caractere oculto. Com `--vetos`, aponta como V01 as expressões que o advogado veta; transcrição fica de fora.
 
 ```
 python scripts/jusmanizer.py peca.md                 # relatório; exit 1 se houver erro
-python scripts/jusmanizer.py peca.md --corrigir-seguro   # aspas retas e hífen duplo normalizado
+python scripts/jusmanizer.py peca.md --corrigir-seguro   # aspas retas, hífen duplo e caractere oculto
 python scripts/jusmanizer.py peca.md --excluir J12,J16   # ignorar padrões
 python scripts/jusmanizer.py peca.md --ignorar-ancora NUMERO-DOS-AUTOS
 python scripts/jusmanizer.py peca.md --vetos vetos.txt   # expressões que o advogado não usa
