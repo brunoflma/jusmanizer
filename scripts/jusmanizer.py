@@ -42,7 +42,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-VERSAO = "1.8.0"
+VERSAO = "1.8.1"
 
 # ── RISCA (J01) ───────────────────────────────────────────────────────────────────────
 # Quatro formas do mesmo tique. Ordem das alternativas importa: a classe Unicode primeiro, o
@@ -76,6 +76,8 @@ def riscas(texto):
         if g.strip() == "-":
             forma = "hifen_espacado"
         elif g.startswith("-"):
+            if any(u.start() <= m.start() < u.end() for u in RX_URL.finditer(texto)):
+                continue                   # hífen duplo de endereço não é pontuação
             forma = "hifen_duplo"
         else:
             forma = _FORMA.get(g, "travessao")
@@ -236,7 +238,8 @@ _I = re.I | re.U
 _RX = {
     "J03": re.compile(
         r"\bnão\s+(?:se\s+trata\s+)?(?:apenas|somente|só|meramente|tão\s+somente)\b[^.;:]{0,120}?"
-        r",?\s+(?:mas|senão|e\s+sim)\b|\bnão\s+é\s+[^.;,]{1,60},\s*é\b", _I),
+        r",?\s+(?:mas|senão|e\s+sim)\b|\bnão\s+é\s+(?:apenas|somente|só|meramente|simplesmente)\s+"
+        r"[^.;,]{1,60},\s*é\b", _I),
     "J05": re.compile(
         r"\b(?:em\s+última\s+análise|a\s+questão\s+de\s+fundo|no\s+cerne\s+da\s+controvérsia|"
         r"o\s+cerne\s+da\s+questão|o\s+que\s+realmente\s+importa|a\s+verdadeira\s+questão|"
@@ -309,11 +312,13 @@ _RX = {
     "J21": re.compile(r"“[^”\n]{0,400}”|‘[^’\n]{0,400}’|[“”‘’]"),
     "J22": re.compile(r"[←-⇿☀-➿\U0001F300-\U0001FAFF]"),
     "J23": re.compile(
-        r"\b(?:espero\s+ter\s+ajudado|segue(?:m)?\s+abaixo|ótima\s+pergunta|você\s+está\s+"
+        r"\b(?:espero\s+ter\s+ajudado|ótima\s+pergunta|você\s+está\s+"
         r"absolutamente\s+certo|me\s+avise\s+se\s+(?:precisar\s+de\s+mais|quiser\s+que\s+eu)|gostaria\s+que\s+eu|posso\s+ajudar\s+em)\b|"
         r"\b(?:claro|com\s+certeza)!|"
         # Vocabulário de sistema que vaza para o documento do escritório.
-        r"\b(?:placeholders?|(?-i:TODO|FIXME|TBD)|lorem\s+ipsum|nesta\s+sessão|conforme\s+solicitado)\b|"
+        r"\b(?:placeholders?|(?-i:TODO|FIXME|TBD)|lorem\s+ipsum|nesta\s+sessão)\b|"
+        # "Conforme solicitado pelo juízo" diz quem pediu e é legítimo; pelo usuário, não.
+        r"\bconforme\s+solicitado\b(?!\s+(?:pel[oa]s?|por)\s+(?!usuári|você))|"
         r"\b[\w-]+\.(?:py|json|ya?ml|md|ipynb)\b", _I),
     "J24": re.compile(
         r"\b(?:até\s+a\s+data\s+de\s+corte|com\s+base\s+nas\s+informações\s+disponíveis|"
@@ -322,11 +327,13 @@ _RX = {
 }
 
 # J03 em aviso: o contraste partido em dois períodos ("Não se trata apenas de X. Trata-se de
-# Y.") e "Mais do que X, é Y" na abertura do período. "Não é X. É Y." sem "apenas" fica fora,
-# porque costuma ser correção real ("O réu não é locatário. É comodatário.").
+# Y."), "Mais do que X, é Y" na abertura do período e "Não é X, é Y" sem "apenas", que tanto
+# encena quanto responde à parte contrária. Em dois períodos, "Não é X. É Y."
+# sem "apenas" fica fora, porque costuma ser correção real ("O réu não é locatário. É comodatário.").
 _SO = r"(?:apenas|somente|só|meramente|simplesmente)"
 _RX_J03_AVISO = re.compile(
     r"\bnão\s+(?:se\s+trata|é|são)\s+" + _SO + r"\b[^.;:!?]{1,120}[.;]\s+(?:trata-se|é|são)\b|"
+    r"\bnão\s+é\s+(?!" + _SO + r"\b)[^.;,]{1,60},\s*é\b|"
     r"\bnão\s+se\s+trata\s+de\b[^.;:!?]{1,120}[.;]\s+trata-se\b|"
     r"\bnão\s+significa\b[^.;:!?]{1,120}[.;]\s+significa\b|"
     r"(?:^|(?<=[.!?]\s))mais\s+do\s+que\s+[^.;:!?,]{2,80},\s+(?:é|são|trata-se)\b", _I)
@@ -351,6 +358,9 @@ _RX_TRIADE = re.compile(
 _RX_SUFIXO_ADJ = re.compile(r"(?:al|el|ar|ere|az|ez|iz|nte|vel|ur[ao]s?|iv[ao]s?|os[ao]s?|"
                             r"ic[ao]s?|ór[ia][ao]s?|ári[ao]s?|ad[ao]s?|id[ao]s?|ent[ea]s?)$", _I)
 _RX_FRASES = re.compile(r"(?<=[.!?])\s+")
+
+# J23 aviso: "segue abaixo" fecha resposta de chat, mas também apresenta quadro em peça.
+_RX_J23_AVISO = re.compile(r"\bseguem?\s+abaixo\b", _I)
 
 # J23 aviso: marcação provisória entre colchetes. A pendência é legítima e impede a entrega;
 # o aviso lembra de resolvê-la. O vocabulário de sistema dentro dela é erro, pela _RX["J23"].
@@ -560,6 +570,8 @@ def _padroes_regex(paras, titulos, excluir, continua=frozenset()):
             for m in _RX_J03_AVISO.finditer(txt):
                 ocs.append(_ocorrencia("J03", i, txt, m.start(), m.end(), "aviso"))
         if "J23" not in excluir:
+            for m in _RX_J23_AVISO.finditer(txt):
+                ocs.append(_ocorrencia("J23", i, txt, m.start(), m.end(), "aviso"))
             for m in _RX_PENDENCIA.finditer(txt):
                 ocs.append(_ocorrencia("J23", i, txt, m.start(), m.end(), "aviso"))
         if "J10" not in excluir:
@@ -761,26 +773,101 @@ def analisar(paragrafos, *, titulos=frozenset(), excluir=frozenset(), ignorar_an
 # Só o que não muda sentido. Aspas curvas viram retas. Dois ou mais hífens viram UM travessão,
 # para que a regra J01 acuse a risca e o redator decida a pontuação. Régua horizontal (linha
 # só de hífens) fica: é formatação (J22), não pontuação. Caractere oculto sai (P03).
+# Só a prosa autoral muda. Transcrição (J27), tabela, código, metadados YAML, comentário HTML e
+# endereço ficam como estão. Na dúvida, a linha fica.
 _ASPAS = {"“": '"', "”": '"', "‘": "'", "’": "'"}
 _RX_ASPAS = re.compile("[" + "".join(_ASPAS) + "]")
 _RX_HIFEN_DUPLO = re.compile(r"(?<!-)-{2,}(?!-)")
+_RX_SEPARADOR_TABELA = re.compile(r"^\s*:?-{2,}:?(?:\s*\|\s*:?-{2,}:?)+\s*$")
+# Trecho intocável dentro da linha: código, comentário HTML, alvo de link e endereço.
+_RX_INTOCAVEL = re.compile(r"(`+).+?\1|<!--.*?-->|(?<=\])\([^)\s]*[^)]*\)|" + RX_URL.pattern)
+# O texto entre aspas é da fonte: o hífen duplo de dentro fica.
+_RX_ENTRE_ASPAS = re.compile(r"“[^”]*”|\"[^\"]*\"")
+
+
+def _linhas_autorais(linhas):
+    """Um booleano por linha: verdadeiro se a linha é prosa do redator e pode ser corrigida."""
+    saida, bloco, cerca = [], None, None
+    citacao = italico = comentario = False
+    fim_yaml = -1
+    if linhas and linhas[0].strip() == "---":
+        fim_yaml = next((k for k in range(1, len(linhas)) if linhas[k].strip() == "---"), -1)
+    for k, linha in enumerate(linhas):
+        s = linha.strip()
+        if k <= fim_yaml:
+            saida.append(False)
+            continue
+        if cerca:
+            if s.startswith(cerca):
+                cerca = None
+            saida.append(False)
+            continue
+        if s.startswith(("```", "~~~")):
+            cerca = s[:3]
+            saida.append(False)
+            continue
+        if comentario:
+            comentario = "-->" not in s
+            saida.append(False)
+            continue
+        if "<!--" in s and "-->" not in s[s.rindex("<!--"):]:
+            comentario = True
+            saida.append(False)
+            continue
+        if s.startswith(":::"):
+            tipo = s[3:].strip().strip("{}. ").lower()
+            bloco = tipo if bloco is None and tipo else None
+            citacao = italico = False
+            saida.append(False)
+            continue
+        if not s:
+            citacao = italico = False
+            saida.append(True)
+            continue
+        if s.startswith(">"):
+            citacao = True                 # a linha seguinte, sem ">", ainda é a citação
+        if not italico and re.match(r"\*(?![*\s])", s):
+            if s.endswith("*") and len(s) > 1:
+                saida.append(False)
+                continue
+            italico = "*" not in s[1:]     # itálico que continua na linha de baixo
+        transcrita = bool(bloco) and any(bloco.startswith(t) for t in _BLOCOS_EXCLUIDOS)
+        saida.append(not (transcrita or citacao or italico or s.startswith("|")
+                          or RX_REGUA.match(linha) or _RX_SEPARADOR_TABELA.match(linha)))
+        if italico and s.endswith("*"):
+            italico = False
+    return saida
+
+
+def _corrigir_trecho(trecho, n):
+    trecho, k = _RX_OCULTO_SEGURO.subn("", trecho)
+    n["ocultos"] += k
+    aspas = [(m.start(), m.end()) for m in _RX_ENTRE_ASPAS.finditer(trecho)]
+
+    def travessao(m):
+        if any(a < m.start() < b for a, b in aspas):
+            return m.group(0)
+        n["hifen_duplo"] += 1
+        return "—"
+    trecho = _RX_HIFEN_DUPLO.sub(travessao, trecho)
+    trecho, k = _RX_ASPAS.subn(lambda m: _ASPAS[m.group(0)], trecho)
+    n["aspas"] += k
+    return trecho
 
 
 def corrigir_seguro(texto):
     """(texto_corrigido, {"aspas": n, "hifen_duplo": n, "ocultos": n})."""
     texto = texto or ""
     n = {"aspas": 0, "hifen_duplo": 0, "ocultos": 0}
-    texto, n["ocultos"] = _RX_OCULTO_SEGURO.subn("", texto)
-    linhas = []
-    for linha in texto.split("\n"):
-        if RX_REGUA.match(linha):
-            linhas.append(linha)
+    linhas = texto.split("\n")
+    for i, autoral in enumerate(_linhas_autorais(linhas)):
+        if not autoral:
             continue
-        linha, k = _RX_ASPAS.subn(lambda m: _ASPAS[m.group(0)], linha)
-        n["aspas"] += k
-        linha, k = _RX_HIFEN_DUPLO.subn("—", linha)
-        n["hifen_duplo"] += k
-        linhas.append(linha)
+        linha, partes, pos = linhas[i], [], 0
+        for m in _RX_INTOCAVEL.finditer(linha):
+            partes += [_corrigir_trecho(linha[pos:m.start()], n), m.group(0)]
+            pos = m.end()
+        linhas[i] = "".join(partes) + _corrigir_trecho(linha[pos:], n)
     return "\n".join(linhas), n
 
 

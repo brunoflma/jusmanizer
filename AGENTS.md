@@ -73,6 +73,9 @@ Python puro. Não há etapa de build.
   NÃO deve disparar). Hífen ortográfico, intervalo numérico, fórmula forense antes de
   dois-pontos e transcrição são os falsos positivos que mais custam em peça; mantenha os
   testes deles.
+- **Correção segura.** `--corrigir-seguro` só muda a prosa autoral. Transcrição, tabela, código,
+  metadados YAML, comentário HTML e endereço ficam como estão, e cada um tem teste. Na dúvida, a
+  linha fica.
 - **Teste cego de alarme falso.** Rode-o ao criar padrão detectado ou ao ampliar uma regex. O
   roteiro está em "Teste cego de alarme falso", abaixo.
 - **Independência.** O Jusmanizer é projeto próprio e não cita nem descreve outro produto,

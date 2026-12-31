@@ -414,6 +414,43 @@ check("J16 adjetivo com fonte na frase não dispara", "J16" not in ids(
 check("J16 'fórmula consagrada' não dispara", "J16" not in ids(
     "A fórmula consagrada fecha a peça."))
 
+# ── corrigir_seguro SÓ NA PROSA AUTORAL ───────────────────────────────────────
+for nome_c, intacto in (
+        ("transcrição", "> “lei” -- texto\nque continua -- aqui"),
+        ("bloco de ementa", "::: ementa\n“X” -- Y\n:::"),
+        ("itálico integral", "*“X” -- Y*"),
+        ("itálico em duas linhas", "*“X” -- Y\ne “Z” -- W*"),
+        ("tabela", "| A | B |\n|---|---|\n| “x” | -- |"),
+        ("tabela sem barra externa", "A | B\n---|---"),
+        ("bloco de código", "```\ncmd --json “x”\n```"),
+        ("código na linha", "Rode `cmd --json` agora."),
+        ("endereço", "Veja https://x.com/a--b agora."),
+        ("alvo de link", "Veja [o texto](docs/a--b.md)."),
+        ("comentário HTML", "<!-- nota “x” -->"),
+        ("comentário HTML em linhas", "<!--\nnota “x” -- y\n-->"),
+        ("metadados YAML", "---\ntitle: “X” -- Y\n---\n")):
+    check(f"corrigir_seguro: {nome_c} fica", jm.corrigir_seguro(intacto) == (
+        intacto, {"aspas": 0, "hifen_duplo": 0, "ocultos": 0}))
+check("corrigir_seguro: prosa depois da transcrição muda", jm.corrigir_seguro(
+    "> “lei” -- x\n\nO réu “pagou” -- tarde.")[0] == "> “lei” -- x\n\nO réu \"pagou\" — tarde.")
+check("corrigir_seguro: hífen duplo entre aspas é da fonte", jm.corrigir_seguro(
+    "Diz a cláusula: “prazo -- certo”.")[0] == 'Diz a cláusula: "prazo -- certo".')
+check("corrigir_seguro: ênfase no início da linha não trava a correção", jm.corrigir_seguro(
+    "*Data venia*, o réu “pagou”.\nE “saiu”.")[0] == '*Data venia*, o réu "pagou".\nE "saiu".')
+check("J01 hífen duplo de endereço não dispara", "J01" not in ids("Veja https://x.com/a--b agora."))
+
+# ── GRAVIDADE DO J23 E DO J03 ─────────────────────────────────────────────────
+def sev(pid, t):
+    return [o["severidade"] for o in jm.analisar([t])["ocorrencias"] if o["padrao"] == pid]
+check("J23 conforme solicitado é erro", sev("J23", "Conforme solicitado, segue a minuta.") == ["erro"])
+check("J23 conforme solicitado pelo usuário é erro",
+      sev("J23", "Conforme solicitado pelo usuário, a minuta foi revista.") == ["erro"])
+check("J23 conforme solicitado pelo juízo não dispara",
+      sev("J23", "Conforme solicitado pelo juízo, junta-se o documento.") == [])
+check("J23 segue abaixo é aviso", sev("J23", "Segue abaixo o quadro de pagamentos.") == ["aviso"])
+check("J03 não é X, é Y é aviso", sev("J03", "Não é caso fortuito, é mora.") == ["aviso"])
+check("J03 não é só X, é Y é erro", sev("J03", "Não é só um atraso, é fraude.") == ["erro"])
+
 # ── P03 CARACTERE OCULTO ──────────────────────────────────────────────────────
 for nome_o, ch in (("espaço de largura zero", "\u200b"), ("hífen oculto", "\u00ad"),
                    ("marca de direção", "\u202e"), ("etiqueta Unicode", "\U000e0041"),
