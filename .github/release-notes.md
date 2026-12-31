@@ -1,8 +1,11 @@
-<!-- versão: 1.8.2 -->
+<!-- versão: 1.9.0 -->
 ## O que mudou
 
-- **Texto colado de PDF.** O verificador passa a ler a frase inteira mesmo quando ela está quebrada em duas linhas. Antes, "não se trata apenas de X," numa linha e "mas de Y" na outra escapavam. O relatório pode trazer mais apontamentos do que antes no mesmo texto.
-- **Citação não é mais acusada.** O trecho entre aspas com quatro palavras ou mais, a citação em itálico de várias linhas e a que continua sem o sinal `>` ficam fora da análise. Aspas de até três palavras continuam analisadas, porque costumam ser ênfase de quem escreve.
+- **Leitura direta do Word.** O verificador agora lê `.docx`: `python scripts/jusmanizer.py peca.docx`. O arquivo é apenas lido, nunca alterado.
+- **Citações à vista.** No Word, a citação é reconhecida pelo estilo, pelo itálico ou pelo recuo e fica fora da análise. O relatório lista esses parágrafos, para você conferir se algum era seu.
+- **Avisos claros.** PDF, `.doc` antigo, arquivo com senha e texto fora de UTF-8 são recusados com a explicação do que fazer.
+
+Tabelas, notas de rodapé, caixas de texto e cabeçalhos ficam fora da análise.
 
 ## Instalar
 

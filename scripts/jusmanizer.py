@@ -17,6 +17,7 @@ Regras que valem para tudo aqui:
 
 Uso como CLI:
   python jusmanizer.py peca.md                # relatório legível, exit 1 se houver erro
+  python jusmanizer.py peca.docx              # lê o Word sem alterá-lo
   python jusmanizer.py peca.md --json         # a mesma análise em JSON
   python jusmanizer.py peca.md --corrigir-seguro   # aspas retas, `--` normalizado e sem caractere oculto
   python jusmanizer.py peca.md --vetos vetos.txt   # também as expressões que o advogado veta
@@ -43,7 +44,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-VERSAO = "1.8.2"
+VERSAO = "1.9.0"
 
 # ── RISCA (J01) ───────────────────────────────────────────────────────────────────────
 # Quatro formas do mesmo tique. Ordem das alternativas importa: a classe Unicode primeiro, o
@@ -1002,6 +1003,256 @@ def _dentro_de_cerca(linhas):
     return saida
 
 
+# ── LEITURA DO WORD (.docx) ───────────────────────────────────────────────────────────
+# O .docx é um zip com XML. O arquivo só é lido, nunca gravado. Saem da análise a tabela, a
+# caixa de texto, o sumário, a nota de rodapé, o cabeçalho e o texto excluído em revisão. O
+# parágrafo é citação (J27) quando o estilo diz isso, quando está todo em itálico ou quando o
+# recuo à esquerda passa do recuo do corpo em 2 cm ou mais (a ABNT pede 4 cm). As citações
+# reconhecidas voltam na lista `citacoes`, para o advogado conferir.
+RECUO_CITACAO = 1134                       # 2 cm em vigésimos de ponto
+LIMITE_DOCX = 100 * 1024 * 1024            # tamanho máximo de cada parte, já descompactada
+_ESTILOS_CITACAO = ("quot", "citac", "cita ", "transcri", "ementa", "jurisprud")
+_RX_ESTILO_SUMARIO = re.compile(r"^(?:toc|sumario)\b")
+_RX_ESTILO_TITULO = re.compile(r"^(?:heading|titulo|title|subtitle|subtitulo)\b")
+_FORA_DO_CORPO = {"tbl", "txbxContent", "del", "moveFrom", "Fallback", "pict", "drawing",
+                  "object"}
+
+
+class ErroDeLeitura(ValueError):
+    """O arquivo não pode ser lido; a mensagem é para o advogado."""
+
+
+def _nome(el):
+    return el.tag.rsplit("}", 1)[-1] if isinstance(el.tag, str) else ""
+
+
+def _filho(el, *caminho):
+    for nome in caminho:
+        el = next((f for f in el if _nome(f) == nome), None) if el is not None else None
+    return el
+
+
+def _atributo(el, *nomes):
+    if el is None:
+        return None
+    for chave, valor in el.attrib.items():
+        if chave.rsplit("}", 1)[-1] in nomes:
+            return valor
+    return None
+
+
+def _inteiro(valor):
+    try:
+        return int(float(valor))
+    except (TypeError, ValueError):
+        return None
+
+
+def _ligado(pr, nome):
+    """Verdadeiro, falso ou None (não diz) para a marca `nome`, como o itálico."""
+    el = _filho(pr, nome) if pr is not None else None
+    return None if el is None else _atributo(el, "val") not in ("0", "false", "off")
+
+
+def _formato(ppr, rpr):
+    """O que o bloco de propriedades diz: recuo, nível de título, lista e itálico."""
+    f = {}
+    if ppr is not None:
+        f["recuo"] = _inteiro(_atributo(_filho(ppr, "ind"), "left", "start"))
+        f["nivel"] = _inteiro(_atributo(_filho(ppr, "outlineLvl"), "val"))
+        f["lista"] = _inteiro(_atributo(_filho(ppr, "numPr", "numId"), "val"))
+    f["italico"] = _ligado(rpr, "i")
+    return {k: v for k, v in f.items() if v is not None}
+
+
+def _sem_acento(texto):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", texto or "")
+                   if not unicodedata.combining(c)).lower()
+
+
+def _estilos(raiz):
+    """({id: formato com herança e nomes}, id do estilo padrão de parágrafo)."""
+    brutos, padrao, base = {}, None, {}
+    if raiz is None:
+        return {}, None, base
+    dd = _filho(raiz, "docDefaults")
+    if dd is not None:
+        base = _formato(_filho(dd, "pPrDefault", "pPr"), _filho(dd, "rPrDefault", "rPr"))
+    for el in raiz:
+        if _nome(el) != "style":
+            continue
+        sid = _atributo(el, "styleId")
+        brutos[sid] = (_atributo(_filho(el, "basedOn"), "val"),
+                       _sem_acento(_atributo(_filho(el, "name"), "val")),
+                       _formato(_filho(el, "pPr"), _filho(el, "rPr")))
+        if _atributo(el, "type") == "paragraph" and _atributo(el, "default") in ("1", "true"):
+            padrao = sid
+    prontos = {}
+    for sid in brutos:
+        cadeia, atual = [], sid
+        while atual in brutos and atual not in cadeia:
+            cadeia.append(atual)
+            atual = brutos[atual][0]
+        f = {}
+        for x in reversed(cadeia):
+            f.update(brutos[x][2])
+        f["nomes"] = [brutos[x][1] for x in cadeia]
+        prontos[sid] = f
+    return prontos, padrao, base
+
+
+def _trechos(p, estilos, italico_do_paragrafo):
+    """[(texto, itálico)] do parágrafo, sem o que foi excluído em revisão nem as caixas."""
+    saida = []
+
+    def anda(el):
+        for f in el:
+            nome = _nome(f)
+            if nome in _FORA_DO_CORPO:
+                continue
+            if nome != "r":
+                anda(f)
+                continue
+            rpr = _filho(f, "rPr")
+            italico = _ligado(rpr, "i")
+            if italico is None:
+                estilo = _atributo(_filho(rpr, "rStyle"), "val") if rpr is not None else None
+                italico = estilos.get(estilo, {}).get("italico", italico_do_paragrafo)
+            texto = ""
+            for x in f:
+                nx = _nome(x)
+                if nx == "t":
+                    texto += x.text or ""
+                elif nx in ("tab", "br", "cr"):
+                    texto += " "
+                elif nx == "noBreakHyphen":
+                    texto += "-"
+            if texto:
+                saida.append((texto, bool(italico)))
+    anda(p)
+    return saida
+
+
+def _parte_xml(pacote, nome, obrigatoria=False):
+    import xml.etree.ElementTree as ET
+    try:
+        info = pacote.getinfo(nome)
+    except KeyError:
+        if obrigatoria:
+            raise ErroDeLeitura("o arquivo não é um documento do Word (.docx)") from None
+        return None
+    if info.file_size > LIMITE_DOCX:
+        raise ErroDeLeitura("o documento é grande demais para o verificador")
+    dados = pacote.read(info)
+    if b"<!DOCTYPE" in dados or b"<!ENTITY" in dados:
+        raise ErroDeLeitura("o documento traz uma declaração que o Word não usa")
+    try:
+        return ET.fromstring(dados)
+    except ET.ParseError:
+        raise ErroDeLeitura("o documento está danificado") from None
+
+
+def paragrafos_docx(caminho):
+    """Lê o .docx sem alterá-lo: {"paragrafos", "titulos", "citacoes", "tabelas"}.
+
+    `citacoes`: [{"motivo": "estilo"|"itálico"|"recuo", "inicio": primeiras palavras}].
+    """
+    import zipfile
+    import zlib
+    try:
+        with zipfile.ZipFile(caminho) as pacote:
+            principal = "word/document.xml"
+            rels = _parte_xml(pacote, "_rels/.rels")
+            for r in rels if rels is not None else ():
+                if (_atributo(r, "Type") or "").endswith("/officeDocument"):
+                    principal = (_atributo(r, "Target") or principal).lstrip("/")
+            raiz = _parte_xml(pacote, principal, obrigatoria=True)
+            pasta = principal.rsplit("/", 1)[0] + "/" if "/" in principal else ""
+            estilos, padrao, base = _estilos(_parte_xml(pacote, pasta + "styles.xml"))
+    except (zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError, EOFError):
+        raise ErroDeLeitura("o arquivo .docx está danificado ou protegido por senha") from None
+    corpo = _filho(raiz, "body")
+    if corpo is None:
+        raise ErroDeLeitura("o arquivo não é um documento do Word (.docx)")
+    blocos, tabelas = [], 0
+
+    def anda(el):
+        nonlocal tabelas
+        for f in el:
+            nome = _nome(f)
+            if nome == "tbl":
+                tabelas += 1
+            elif nome == "p":
+                blocos.append(f)
+            elif nome not in _FORA_DO_CORPO:
+                anda(f)
+    anda(corpo)
+
+    lidos = []
+    for p in blocos:
+        ppr = _filho(p, "pPr")
+        sid = _atributo(_filho(ppr, "pStyle"), "val") if ppr is not None else None
+        f = {**base, **estilos.get(sid if sid in estilos else padrao, {}), **_formato(ppr, None)}
+        trechos = _trechos(p, estilos, f.get("italico", False))
+        texto = " ".join("".join(t for t, _ in trechos).replace("\n", " ").split(" ")).strip()
+        nomes = f.get("nomes", [])
+        if not texto or any(_RX_ESTILO_SUMARIO.match(n) for n in nomes):
+            continue
+        titulo = 0 <= f.get("nivel", 9) < 9 or any(_RX_ESTILO_TITULO.match(n) for n in nomes)
+        lidos.append({
+            "texto": re.sub(r"[ \t]+", " ", texto), "titulo": titulo,
+            "lista": not titulo and f.get("lista", 0) > 0, "recuo": f.get("recuo", 0),
+            "estilo": any(n.startswith(e) or f" {e}" in n for n in nomes
+                          for e in _ESTILOS_CITACAO),
+            "italico": all(i for t, i in trechos if re.search(r"\w", t))})
+    # Recuo do corpo: o que cobre mais palavras. Há banca que recua o texto inteiro.
+    peso = Counter()
+    for d in lidos:
+        if not d["titulo"] and not d["lista"]:
+            peso[d["recuo"]] += len(_RX_PALAVRA.findall(d["texto"]))
+    recuo_corpo = peso.most_common(1)[0][0] if peso else 0
+
+    paras, titulos, citacoes = [], set(), []
+    for d in lidos:
+        texto = d["texto"]
+        motivo = None
+        if not d["titulo"]:
+            longa = len(_RX_PALAVRA.findall(texto)) > LIMITE_ENFASE
+            item = d["lista"] or _RX_ITEM_LISTA.match(texto)
+            if d["estilo"]:
+                motivo = "estilo"
+            elif longa and d["italico"]:
+                motivo = "itálico"
+            elif longa and not item and d["recuo"] - recuo_corpo >= RECUO_CITACAO:
+                motivo = "recuo"
+        if motivo and not _RX_PENDENCIA.search(texto):
+            palavras = texto.split()
+            citacoes.append({"motivo": motivo, "inicio": " ".join(palavras[:12])
+                             + (" […]" if len(palavras) > 12 else "")})
+            continue
+        if d["titulo"]:
+            titulos.add(len(paras))
+        paras.append(("- " if d["lista"] else "") + texto)
+    return {"paragrafos": paras, "titulos": titulos, "citacoes": citacoes, "tabelas": tabelas}
+
+
+def _tipo_de_arquivo(caminho):
+    """"docx" ou "texto". Formato que o verificador não lê vira ErroDeLeitura."""
+    with open(caminho, "rb") as f:
+        inicio = f.read(8)
+    if inicio.startswith(b"PK\x03\x04"):
+        return "docx"
+    if inicio.startswith(b"\xd0\xcf\x11\xe0"):
+        raise ErroDeLeitura("arquivo .doc antigo ou protegido por senha: abra no Word, tire a "
+                            "senha se houver e salve como .docx")
+    if inicio.startswith(b"%PDF"):
+        raise ErroDeLeitura("o verificador não lê PDF: use o .docx da peça ou o texto dela")
+    if str(caminho).lower().endswith(".docx"):
+        raise ErroDeLeitura("o arquivo .docx está vazio ou danificado")
+    return "texto"
+
+
 # ── CLI ───────────────────────────────────────────────────────────────────────────────
 def _relatorio(res, maximo=40):
     linhas = [f"== {res['veredito'].upper()} == {len(res['ocorrencias'])} ocorrência(s) em "
@@ -1019,12 +1270,36 @@ def _relatorio(res, maximo=40):
     return "\n".join(linhas)
 
 
+def _analisar_docx(a, excluir, vetos):
+    """Analisa o .docx e mostra o que ficou fora, para o advogado conferir."""
+    import json
+    lido = paragrafos_docx(a.arquivo)
+    # O Word curva as aspas sozinho: no .docx, J21 mediria o editor, não quem escreve.
+    res = analisar(lido["paragrafos"], titulos=lido["titulos"], excluir=excluir | {"J21"},
+                   ignorar_ancoras=a.ignorar_ancora, vetos=vetos)
+    res["fora_da_analise"] = {"citacoes": lido["citacoes"], "tabelas": lido["tabelas"]}
+    if a.json:
+        print(json.dumps(res, ensure_ascii=False, indent=1))
+    else:
+        print(_relatorio(res))
+        cit = lido["citacoes"]
+        print(f"Fora da análise: {len(cit)} parágrafo(s) de citação e {lido['tabelas']} "
+              "tabela(s); também notas de rodapé, caixas de texto e cabeçalho.")
+        if cit:
+            print("Confira se estes parágrafos são mesmo citação:")
+        for c in cit:
+            print(f"  [{c['motivo']}] {c['inicio']}")
+        if not lido["paragrafos"]:
+            print("Nenhum texto do advogado foi encontrado no documento.")
+    return 1 if res["veredito"] == "erro" else 0
+
+
 def main(argv=None):
     import argparse
     import json
     ap = argparse.ArgumentParser(
         prog="jusmanizer", description="Lista traços de escrita de IA em texto jurídico pt-BR.")
-    ap.add_argument("arquivo", help="markdown ou texto puro (UTF-8)")
+    ap.add_argument("arquivo", help="documento do Word (.docx, só leitura), markdown ou texto puro (UTF-8)")
     ap.add_argument("--json", action="store_true", help="saída em JSON")
     ap.add_argument("--corrigir-seguro", action="store_true",
                     help="reescreve o arquivo com aspas retas, hífen duplo normalizado "
@@ -1042,8 +1317,20 @@ def main(argv=None):
             vetos = carregar_vetos(a.vetos)
         except OSError as e:
             ap.error(f"não foi possível ler o arquivo de vetos: {e}")
-    with open(a.arquivo, encoding="utf-8-sig") as f:
-        src = f.read()
+    excluir = {x.strip().upper() for x in a.excluir.split(",") if x.strip()}
+    try:
+        if _tipo_de_arquivo(a.arquivo) == "docx":
+            if a.corrigir_seguro:
+                ap.error("--corrigir-seguro não altera .docx; faça a correção no Word")
+            return _analisar_docx(a, excluir, vetos)
+        with open(a.arquivo, encoding="utf-8-sig") as f:
+            src = f.read()
+    except ErroDeLeitura as e:
+        ap.error(str(e))
+    except UnicodeDecodeError:
+        ap.error("o texto não está em UTF-8: salve o arquivo com essa codificação")
+    except OSError as e:
+        ap.error(f"não foi possível ler o arquivo: {e}")
     if a.corrigir_seguro:
         src, n = corrigir_seguro(src)
         with open(a.arquivo, "w", encoding="utf-8") as f:
@@ -1053,7 +1340,6 @@ def main(argv=None):
                   f"{n['ocultos']} caractere(s) oculto(s)")
     continua = set()
     paras, titulos = paragrafos_prosa_markdown(src, continuacoes=continua)
-    excluir = {x.strip().upper() for x in a.excluir.split(",") if x.strip()}
     res = analisar(paras, titulos=titulos, excluir=excluir, ignorar_ancoras=a.ignorar_ancora,
                    continua=continua, vetos=vetos)
     print(json.dumps(res, ensure_ascii=False, indent=1) if a.json else _relatorio(res))

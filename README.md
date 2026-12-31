@@ -251,8 +251,10 @@ O catálogo completo, com critérios e exceções, está no [SKILL.md](SKILL.md)
 O repositório também inclui um verificador em Python. Ele aponta os padrões que consegue identificar por regras e mostra onde aparecem. A execução normal não reescreve o arquivo.
 
 ```text
-python scripts/jusmanizer.py peca.md
+python scripts/jusmanizer.py peca.docx
 ```
+
+O documento do Word é apenas lido, nunca alterado. O verificador deixa de fora tabelas, notas de rodapé, caixas de texto e citações. Ele reconhece a citação pelo estilo do parágrafo, pelo itálico ou pelo recuo, e mostra no fim quais parágrafos tratou assim, para você conferir. PDF e o formato antigo `.doc` não são lidos: salve a peça como `.docx`. Arquivos de texto (`.md` e `.txt`) também funcionam, como nos exemplos abaixo.
 
 Para obter o resultado em formato estruturado:
 

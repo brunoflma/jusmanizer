@@ -79,6 +79,10 @@ Python puro. Não há etapa de build.
 - **Mesma regra na análise.** A análise e a correção usam `_linhas_autorais` para separar a prosa
   do advogado. Trecho entre aspas com quatro palavras ou mais é transcrição; até três, é ênfase
   e continua analisado. A linha quebrada no meio do período se junta à de baixo.
+- **Leitura do Word.** O detector lê `.docx` com a stdlib e nunca o grava. Citação é o parágrafo
+  com estilo de citação, todo em itálico ou com recuo 2 cm maior que o do corpo. O que ficou fora
+  aparece no relatório e no JSON (`fora_da_analise`). J21 não vale no `.docx`, porque o Word curva
+  as aspas sozinho.
 - **Teste cego de alarme falso.** Rode-o ao criar padrão detectado ou ao ampliar uma regex. O
   roteiro está em "Teste cego de alarme falso", abaixo.
 - **Independência.** O Jusmanizer é projeto próprio e não cita nem descreve outro produto,
@@ -109,9 +113,11 @@ em trecho legítimo. O teste é manual e não entra no CI, porque depende de pe�
    para escrever ou ajustar a regra.
 2. **Proteja o sigilo.** Tire nome, CPF, endereço e número de processo. As peças, os trechos e
    as respostas ficam fora do repositório e nunca entram em commit, issue ou PR.
-3. **Prepare o texto.** Converta cada peça para markdown e ponha `>` em toda transcrição. Sem
-   isso, o detector mede a escrita do tribunal, não a do advogado.
-4. **Rode o detector.** Use `python scripts/jusmanizer.py peca.md --json` em cada peça, sem
+3. **Prepare o texto.** O `.docx` entra direto. Confira a lista de citações do relatório e a
+   transcrição que ficou na análise; se o reconhecimento errar, converta a peça para markdown e
+   ponha `>` em toda transcrição. Sem isso, o detector mede a escrita do tribunal, não a do
+   advogado.
+4. **Rode o detector.** Use `python scripts/jusmanizer.py peca.docx --json` em cada peça, sem
    mudar a regra até o fim do teste. Guarde `ocorrencias` e `palavras`.
 5. **Monte a lista cega.** Junte os trechos acusados com igual número de trechos não acusados
    das mesmas peças, cada um com o parágrafo inteiro. Embaralhe e tire o código do padrão, a
