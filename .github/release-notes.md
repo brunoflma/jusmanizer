@@ -1,8 +1,8 @@
-<!-- versão: 1.8.1 -->
+<!-- versão: 1.8.2 -->
 ## O que mudou
 
-- **A correção automática não toca mais em citação.** `--corrigir-seguro` trocava aspas e hífen duplo no arquivo inteiro, inclusive em transcrição, tabela e link. Agora só muda a prosa do advogado. **Se você usou essa opção em versão anterior, confira as transcrições com a fonte.**
-- **Menos alarme falso.** "Conforme solicitado pelo juízo" deixa de ser apontado. "Segue abaixo" e "Não é X, é Y" passam de erro para aviso.
+- **Texto colado de PDF.** O verificador passa a ler a frase inteira mesmo quando ela está quebrada em duas linhas. Antes, "não se trata apenas de X," numa linha e "mas de Y" na outra escapavam. O relatório pode trazer mais apontamentos do que antes no mesmo texto.
+- **Citação não é mais acusada.** O trecho entre aspas com quatro palavras ou mais, a citação em itálico de várias linhas e a que continua sem o sinal `>` ficam fora da análise. Aspas de até três palavras continuam analisadas, porque costumam ser ênfase de quem escreve.
 
 ## Instalar
 

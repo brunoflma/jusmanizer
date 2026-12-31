@@ -14,7 +14,7 @@ description: |
   revisar o arquivo da peça.
 license: MIT
 metadata:
-  version: "1.8.1"
+  version: "1.8.2"
 ---
 
 # Jusmanizer: remover traços de IA do texto jurídico
@@ -531,6 +531,7 @@ têm ambiguidade: P01, hífen de quebra de linha esquecido; P02, crase antes de 
 pronome pessoal, de "partir" e de pronome de tratamento ("à Vossa Excelência"); e P03,
 caractere oculto. Com `--vetos`, aponta como V01 as expressões que o advogado veta; transcrição fica de fora.
 `--corrigir-seguro` só muda a prosa do advogado; transcrição, tabela, código e link ficam.
+O trecho entre aspas com quatro palavras ou mais conta como transcrição e fica fora da análise.
 
 ```
 python scripts/jusmanizer.py peca.md                 # relatório; exit 1 se houver erro
