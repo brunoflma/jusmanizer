@@ -451,6 +451,57 @@ check("J23 segue abaixo é aviso", sev("J23", "Segue abaixo o quadro de pagament
 check("J03 não é X, é Y é aviso", sev("J03", "Não é caso fortuito, é mora.") == ["aviso"])
 check("J03 não é só X, é Y é erro", sev("J03", "Não é só um atraso, é fraude.") == ["erro"])
 
+# ── LINHA QUEBRADA E TRANSCRIÇÃO NA ANÁLISE ───────────────────────────────────
+def ids_md(fonte):
+    cont = set()
+    ps, ts = jm.paragrafos_prosa_markdown(fonte, continuacoes=cont)
+    return set(jm.analisar(ps, titulos=ts, continua=cont)["por_padrao"])
+_35 = " ".join(["palavra"] * 35)
+for pid, fonte in (
+        ("J03", "Não se trata apenas de atraso,\nmas de má-fé."),
+        ("J06", "No mais, cumpre\nesclarecer que pagou."),
+        ("J34", f"{_35}\n{_35}."),
+        ("P01", "O contra-\nto foi assinado."),
+        ("J03", "- Não se trata apenas de atraso,\n  mas de má-fé.")):
+    check(f"linha quebrada: {pid} dispara ({fonte[:20]!r})", pid in ids_md(fonte))
+check("linha quebrada: linhas com ponto final não se juntam", len(jm.paragrafos_prosa_markdown(
+    "O réu pagou em abril.\nO autor recebeu em maio.\n")[0]) == 2)
+check("linha quebrada: título sem marcação não se junta", jm.paragrafos_prosa_markdown(
+    "DOS FATOS\nO réu foi citado.\nDa Mora\nO réu não pagou.\n")[0] == [
+    "DOS FATOS", "O réu foi citado.", "Da Mora", "O réu não pagou."])
+check("linha quebrada: rótulos não se juntam", len(jm.paragrafos_prosa_markdown(
+    "Autor: João da Silva\nRéu: Banco S.A.\n")[0]) == 2)
+check("linha quebrada: linhas vazias separam", len(jm.paragrafos_prosa_markdown(
+    "O réu pagou\n\nem abril.\n")[0]) == 2)
+for nome_t, fonte in (
+        ("aspas retas", 'Decidiu o juízo: "não se trata apenas de atraso, mas de má-fé — robusta".'),
+        ("aspas curvas em linhas", "Diz o laudo: “cumpre esclarecer\nque resta evidente — a culpa”."),
+        ("itálico em duas linhas", "*Ementa — robusta\nprova — cediça*"),
+        ("citação que continua sem >", "> Ementa\nprova — robusta"),
+        ("cerca com til", "~~~\na — b\n~~~"),
+        ("código na linha", "Rode `a -- b` agora."),
+        ("comentário HTML", "<!-- nota — robusta -->"),
+        ("comentário HTML em linhas", "<!--\nnota — robusta\n-->"),
+        ("régua em bloco de código", "```\n---\n```")):
+    check(f"transcrição fora da análise: {nome_t}", not ids_md(fonte) - {"J21"})
+check("aspas: ênfase curta continua analisada", "J12" in ids('O réu fala em "prova robusta".'))
+check("aspas: a prosa em volta continua analisada", "J01" in ids(
+    'O juízo disse "a prova é dos autos" — e errou.'))
+check("aspas: prosa entre duas citações continua analisada", "J12" in ids(
+    'Diz "a prova é dos autos" e é robusta a tese de que "o réu pagou a dívida".'))
+check("aspas: aspa sem par não esconde a prosa", "J12" in ids(
+    'O réu disse "pagou. A prova robusta está nos autos.'))
+check("aspas: pendência entre colchetes continua visível", "J23" in ids(
+    'Decidiu o STJ: "[ementa do julgado a inserir aqui]".'))
+check("aspas: J16 vê a fonte dentro da citação", "J16" not in ids(
+    'A jurisprudência é pacífica: "a mora é do banco (REsp 1.234, STJ)".'))
+check("aspas: palavras da citação entram no total", jm.analisar(
+    ['Disse "o réu pagou a dívida".'])["palavras"] == 6)
+check("comentário sem fecho não esconde o texto", "J12" in ids_md("<!-- nota\n\nA prova é robusta."))
+check("itálico sem fecho não esconde o texto", "J12" in ids_md("*nota\na prova é robusta."))
+check("duas ênfases na linha não são transcrição", "J12" in ids_md(
+    "*Data venia*, a prova é robusta, e *assim*"))
+
 # ── P03 CARACTERE OCULTO ──────────────────────────────────────────────────────
 for nome_o, ch in (("espaço de largura zero", "\u200b"), ("hífen oculto", "\u00ad"),
                    ("marca de direção", "\u202e"), ("etiqueta Unicode", "\U000e0041"),

@@ -76,6 +76,9 @@ Python puro. Não há etapa de build.
 - **Correção segura.** `--corrigir-seguro` só muda a prosa autoral. Transcrição, tabela, código,
   metadados YAML, comentário HTML e endereço ficam como estão, e cada um tem teste. Na dúvida, a
   linha fica.
+- **Mesma regra na análise.** A análise e a correção usam `_linhas_autorais` para separar a prosa
+  do advogado. Trecho entre aspas com quatro palavras ou mais é transcrição; até três, é ênfase
+  e continua analisado. A linha quebrada no meio do período se junta à de baixo.
 - **Teste cego de alarme falso.** Rode-o ao criar padrão detectado ou ao ampliar uma regex. O
   roteiro está em "Teste cego de alarme falso", abaixo.
 - **Independência.** O Jusmanizer é projeto próprio e não cita nem descreve outro produto,

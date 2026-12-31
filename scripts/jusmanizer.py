@@ -32,6 +32,7 @@ fora do repositório.
     que o estilo recomendava para o travessão, e virou a forma dominante da mesma emenda.
   · Outros padrões acusados no mesmo texto: J03, J06, J09, J12, J17.
 A medida é do detector daquela data; J19, J34, P01, P02 e P03 vieram depois e não entraram nela, nem
+a junção das linhas do parágrafo e a isenção do trecho entre aspas (1.8.2), nem
 as formas do J03 em dois períodos e "Mais do que X, é Y", que por isso saem como aviso.
 Quem recalibrar, recalibre sobre texto real do mesmo tamanho, nunca sobre exemplo fabricado.
 
@@ -42,7 +43,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-VERSAO = "1.8.1"
+VERSAO = "1.8.2"
 
 # ── RISCA (J01) ───────────────────────────────────────────────────────────────────────
 # Quatro formas do mesmo tique. Ordem das alternativas importa: a classe Unicode primeiro, o
@@ -548,7 +549,8 @@ def _fecho_que_repete(i, txt, titulos):
     return ini, len(txt.rstrip())
 
 
-def _padroes_regex(paras, titulos, excluir, continua=frozenset()):
+def _padroes_regex(paras, titulos, excluir, continua=frozenset(), originais=None):
+    originais = originais or paras          # a fonte do J16 pode estar dentro das aspas
     ocs = []
     contagem_vocab = Counter()
     for i, txt in enumerate(paras):
@@ -561,7 +563,7 @@ def _padroes_regex(paras, titulos, excluir, continua=frozenset()):
             if pid in excluir:
                 continue
             for m in _RX[pid].finditer(txt):
-                if pid == "J16" and _tem_fonte(txt):
+                if pid == "J16" and _tem_fonte(originais[i]):
                     continue
                 if pid == "J15" and m.start() > 0 and txt[:m.start()].rstrip().endswith(":"):
                     continue
@@ -693,6 +695,26 @@ def ocultos(paras):
     return ocs
 
 
+# ── TRANSCRIÇÃO ENTRE ASPAS ───────────────────────────────────────────────────────────
+# O trecho entre aspas com quatro palavras ou mais é da fonte (J27) e vira "[…]" antes da
+# análise. Até três palavras costuma ser ênfase do redator e continua analisado. A aspa reta só
+# conta quando abre depois de espaço e fecha antes de espaço ou pontuação, em número par; aspa
+# sem par não esconde nada. A pendência entre colchetes ("[julgado a inserir]") fica visível.
+LIMITE_ENFASE = 3
+_RX_CITACAO_CURVA = re.compile(r"(“)([^“”]+)(”)|(«)([^«»]+)(»)")
+_RX_CITACAO_RETA = re.compile(r"(?<![^\s(\[*_])(\")(?=\S)([^\"]+)(?<=\S)(\")(?!\w)")
+
+
+def _sem_transcricao_entre_aspas(txt):
+    def troca(m):
+        abre, miolo, fecha = [g for g in m.groups() if g is not None]
+        if len(_RX_PALAVRA.findall(miolo)) <= LIMITE_ENFASE or _RX_PENDENCIA.search(miolo):
+            return m.group(0)
+        return f"{abre}[…]{fecha}"
+    txt = _RX_CITACAO_CURVA.sub(troca, txt)
+    return _RX_CITACAO_RETA.sub(troca, txt) if txt.count('"') % 2 == 0 else txt
+
+
 # ── VETOS PESSOAIS (V01) ──────────────────────────────────────────────────────────────
 # Arquivo de texto do advogado: uma expressão por linha; linha vazia e linha que começa por
 # `#` ficam de fora. A busca ignora maiúscula e aceita qualquer espaço entre as palavras, mas
@@ -736,7 +758,8 @@ def analisar(paragrafos, *, titulos=frozenset(), excluir=frozenset(), ignorar_an
     excluir = set(excluir)
     ocs = [] if "P03" in excluir else ocultos(paras)
     # Os demais padrões leem o texto como ele aparece na tela.
-    paras = [_RX_OCULTO_SEGURO.sub("", p) for p in paras]
+    originais = [_RX_OCULTO_SEGURO.sub("", p) for p in paras]
+    paras = [_sem_transcricao_entre_aspas(p) for p in originais]
     for i, txt in enumerate(paras):
         if RX_REGUA.match(txt):
             continue                       # régua é J22, tratada em _padroes_regex
@@ -746,7 +769,7 @@ def analisar(paragrafos, *, titulos=frozenset(), excluir=frozenset(), ignorar_an
         if "J02" not in excluir:
             for d in dois_pontos_de_emenda(txt):
                 ocs.append(_ocorrencia("J02", i, txt, d["inicio"], d["fim"], d["severidade"]))
-    ocs.extend(_padroes_regex(paras, titulos, excluir, set(continua)))
+    ocs.extend(_padroes_regex(paras, titulos, excluir, set(continua), originais))
     rx_vetos = None if "V01" in excluir else _rx_vetos(vetos)
     if rx_vetos:
         for i, txt in enumerate(paras):
@@ -766,7 +789,7 @@ def analisar(paragrafos, *, titulos=frozenset(), excluir=frozenset(), ignorar_an
     else:
         veredito = "limpo"
     return {"ocorrencias": ocs, "por_padrao": dict(por_padrao),
-            "palavras": sum(len(_RX_PALAVRA.findall(t)) for t in paras), "veredito": veredito}
+            "palavras": sum(len(_RX_PALAVRA.findall(t)) for t in originais), "veredito": veredito}
 
 
 # ── CORREÇÃO SEGURA ───────────────────────────────────────────────────────────────────
@@ -785,8 +808,20 @@ _RX_INTOCAVEL = re.compile(r"(`+).+?\1|<!--.*?-->|(?<=\])\([^)\s]*[^)]*\)|" + RX
 _RX_ENTRE_ASPAS = re.compile(r"“[^”]*”|\"[^\"]*\"")
 
 
+def _italico_fecha(linhas, k):
+    """O itálico aberto na linha anterior fecha no fim de uma linha do mesmo parágrafo?"""
+    for linha in linhas[k:]:
+        s = linha.strip()
+        if not s:
+            return False
+        if "*" in s:
+            return s.endswith("*") and "*" not in s[:-1]
+    return False
+
+
 def _linhas_autorais(linhas):
-    """Um booleano por linha: verdadeiro se a linha é prosa do redator e pode ser corrigida."""
+    """Um booleano por linha: verdadeiro se a linha é prosa do redator. Serve à correção e à
+    análise, para que as duas preservem o mesmo texto. Régua sai como falso."""
     saida, bloco, cerca = [], None, None
     citacao = italico = comentario = False
     fim_yaml = -1
@@ -810,7 +845,8 @@ def _linhas_autorais(linhas):
             comentario = "-->" not in s
             saida.append(False)
             continue
-        if "<!--" in s and "-->" not in s[s.rindex("<!--"):]:
+        if ("<!--" in s and "-->" not in s[s.rindex("<!--"):]
+                and any("-->" in x for x in linhas[k + 1:])):
             comentario = True
             saida.append(False)
             continue
@@ -827,10 +863,10 @@ def _linhas_autorais(linhas):
         if s.startswith(">"):
             citacao = True                 # a linha seguinte, sem ">", ainda é a citação
         if not italico and re.match(r"\*(?![*\s])", s):
-            if s.endswith("*") and len(s) > 1:
+            if s.endswith("*") and len(s) > 1 and "*" not in s[1:-1].replace("**", ""):
                 saida.append(False)
                 continue
-            italico = "*" not in s[1:]     # itálico que continua na linha de baixo
+            italico = "*" not in s[1:] and _italico_fecha(linhas, k + 1)
         transcrita = bool(bloco) and any(bloco.startswith(t) for t in _BLOCOS_EXCLUIDOS)
         saida.append(not (transcrita or citacao or italico or s.startswith("|")
                           or RX_REGUA.match(linha) or _RX_SEPARADOR_TABELA.match(linha)))
@@ -877,61 +913,93 @@ def corrigir_seguro(texto):
 #   · bloco cercado `::: nome` … `:::` (divisão do Pandoc) cujo nome indica transcrição:
 #     cita, citacao, quote, transcricao, ementa, juris, jurisprudencia, tabela;
 #   · bloco de código (```), tabela (`|`) e frontmatter YAML no início;
-#   · parágrafo inteiro em itálico (`*…*`, não `**…**`), outra forma comum de transcrição.
+#   · parágrafo inteiro em itálico (`*…*`, não `**…**`), outra forma comum de transcrição,
+#     também em mais de uma linha;
+#   · comentário HTML. Quem decide é `_linhas_autorais`, a mesma regra da correção segura.
 # Título (`#`) entra e é marcado, porque J20 e J25 só existem para título.
 _BLOCOS_EXCLUIDOS = ("cita", "quote", "transcri", "ementa", "juris", "tabela")
-_RX_ITALICO_INTEGRAL = re.compile(r"^\*(?!\*)[^*].*[^*]\*$")
+# A linha que termina sem pontuação continua na de baixo; código e comentário na linha saem.
+_RX_FIM_DE_PERIODO = re.compile(r"[.!?:;][\"”»')\]*_]*$")
+_RX_COMENTARIO = re.compile(r"<!--.*?-->")
+_RX_CODIGO_NA_LINHA = re.compile(r"(`+)(.+?)\1")
+_RX_PONTUACAO_CODIGO = re.compile(r"[‒–—―“”‘’:]|-{2,}")
+LIMITE_LINHA_CURTA = 50
+
+
+def _continua_na_linha(anterior, s):
+    """A linha `s` continua o período da `anterior`? Linha curta seguida de maiúscula é título
+    ou rótulo sem marcação ("DOS FATOS", "Autor: João"), e não se junta."""
+    if _RX_FIM_DE_PERIODO.search(anterior) or anterior.isupper():
+        return False
+    if _RX_PARAGRAFO_NUMERADO.match(s):
+        return False
+    return not (len(anterior) < LIMITE_LINHA_CURTA and s[:1].isupper())
 
 
 def paragrafos_prosa_markdown(src, continuacoes=None):
     """(paragrafos, indices_de_titulo) da prosa autoral de um markdown.
 
-    Cada linha é um parágrafo, como sempre foi. Quem passa um set em `continuacoes` recebe
-    nele os índices cuja linha seguinte continua o mesmo parágrafo do markdown (quebra
-    simples, sem linha vazia, sem os dois espaços ou a barra da quebra explícita). O J04
-    usa isso para não tomar por último período o que ainda continua na linha de baixo.
+    A linha quebrada no meio do período se junta à de baixo, com espaço, para que a expressão
+    partida na quebra também conte. A que termina em pontuação fica sozinha, porque em texto
+    puro cada linha costuma ser um parágrafo. Quem passa um set em `continuacoes` recebe nele
+    os índices cuja linha seguinte continua o mesmo parágrafo do markdown (quebra simples, sem
+    linha vazia, sem os dois espaços ou a barra da quebra explícita). O J04 usa isso para não
+    tomar por último período o que ainda continua na linha de baixo.
     """
     paras, titulos = [], set()
-    bloco = None
-    em_codigo = False
+    ultima = ""                            # a linha anterior, sem as que já se juntaram nela
     prosa_aberta = False                   # a linha anterior foi prosa sem quebra explícita
     linhas = (src or "").splitlines()
+    fim_yaml = -1
     if linhas and linhas[0].strip() == "---":
-        fim = next((k for k in range(1, len(linhas)) if linhas[k].strip() == "---"), None)
-        if fim is not None:
-            linhas = linhas[fim + 1:]
-    for bruto in linhas:
+        fim_yaml = next((k for k in range(1, len(linhas)) if linhas[k].strip() == "---"), -1)
+    autorais = _linhas_autorais(linhas)
+    dentro_de_cerca = _dentro_de_cerca(linhas)
+    for k, bruto in enumerate(linhas):
+        regua = bool(RX_REGUA.match(bruto)) and k > fim_yaml and not dentro_de_cerca[k]
         s = bruto.strip()
-        if s.startswith("```"):
-            em_codigo = not em_codigo
+        if autorais[k]:
+            s = _RX_COMENTARIO.sub("", s)
+            s = _RX_CODIGO_NA_LINHA.sub(lambda m: _RX_PONTUACAO_CODIGO.sub(" ", m.group(0)), s)
+            s = s.strip()
+        if not s or not (autorais[k] or regua):
             prosa_aberta = False
             continue
-        if em_codigo:
-            continue
-        if s.startswith(":::"):
-            tipo = s[3:].strip().strip("{}. ").lower()
-            bloco = tipo if bloco is None and tipo else None
-            prosa_aberta = False
-            continue
-        if not s:
-            prosa_aberta = False
-            continue
-        if bloco and any(bloco.startswith(t) for t in _BLOCOS_EXCLUIDOS):
-            continue
-        if s.startswith((">", "|")) or _RX_ITALICO_INTEGRAL.match(s):
-            prosa_aberta = False
-            continue
-        e_prosa = not (s.startswith("#") or RX_REGUA.match(s) or _RX_ITEM_LISTA.match(s))
-        if continuacoes is not None and prosa_aberta and e_prosa and paras:
-            continuacoes.add(len(paras) - 1)
+        e_prosa = not (s.startswith("#") or regua or _RX_ITEM_LISTA.match(s))
+        quebra_explicita = bruto.endswith("  ") or bruto.rstrip().endswith("\\")
+        if prosa_aberta and e_prosa and paras:
+            if _continua_na_linha(ultima, s):
+                paras[-1] += " " + s
+                prosa_aberta, ultima = not quebra_explicita, s
+                continue
+            if continuacoes is not None:
+                continuacoes.add(len(paras) - 1)
         if s.startswith("#"):
             titulos.add(len(paras))
             paras.append(s.lstrip("#").strip())
         else:
             paras.append(s)
-        quebra_explicita = bruto.endswith("  ") or bruto.rstrip().endswith("\\")
-        prosa_aberta = not s.startswith("#") and not RX_REGUA.match(s) and not quebra_explicita
+        prosa_aberta = not s.startswith("#") and not regua and not quebra_explicita
+        ultima = s
     return paras, titulos
+
+
+def _dentro_de_cerca(linhas):
+    """Um booleano por linha: verdadeiro em bloco de código ou bloco `:::` de transcrição."""
+    saida, cerca, bloco = [], None, None
+    for linha in linhas:
+        s = linha.strip()
+        if cerca:
+            cerca = None if s.startswith(cerca) else cerca
+            saida.append(True)
+            continue
+        if s.startswith(("```", "~~~")):
+            cerca = s[:3]
+        elif s.startswith(":::"):
+            tipo = s[3:].strip().strip("{}. ").lower()
+            bloco = tipo if bloco is None and tipo else None
+        saida.append(bool(cerca or bloco and bloco.startswith(_BLOCOS_EXCLUIDOS)))
+    return saida
 
 
 # ── CLI ───────────────────────────────────────────────────────────────────────────────
